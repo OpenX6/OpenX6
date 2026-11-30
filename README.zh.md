@@ -4,7 +4,7 @@
 
 > **首次安装 OpenX6 只支持机身当前运行原厂 0.8.825 或 0.8.827 的 X6。** 首装前请保留机身的早期固件。官方 1.2.36 只用于在电脑上构建 OpenX6。**不要把 Insta360 官方固件包拷入 SD 卡。**
 >
-> 新机请按[原厂 X6 激活说明](https://onlinemanual.insta360.com/x6/zh-cn/camera/first-use/download-activation)操作。如果 App 要求先升级固件才能激活，而你希望保留 OpenX6 首装兼容性，请停在升级确认前。
+> **新机请先安装 OpenX6，再激活。** 目前官方 Insta360 App 会强制将激活与首次固件更新一起进行，在原厂固件上先激活会失去 OpenX6 首装兼容性。请先完成 OpenX6 安装并确认相机正常开机，再连接官方 App，按[原厂 X6 激活说明](https://onlinemanual.insta360.com/x6/zh-cn/camera/first-use/download-activation)完成激活。**安装 OpenX6 后再激活已实测可用。**
 >
 > **装好 OpenX6 后，请勿通过 Insta360 App 或 SD 卡刷回官方固件。** 刷回后，目前没有已知可靠的方法重新安装 OpenX6。后续更新请使用兼容的 OpenX6 卡刷包。
 >
