@@ -1,0 +1,26 @@
+"""Materialize the verified service-private power executable on this boot."""
+import hashlib,json,os
+from pathlib import Path
+def prepare(package,stock,target):
+    target.parent.mkdir(mode=0o700,exist_ok=True)
+    target.unlink(missing_ok=True)
+    plan=json.loads((package/'power-delta.json').read_bytes())
+    data=bytearray(stock.read_bytes())
+    if hashlib.sha256(data).hexdigest()!=plan['base']:
+        print('Stock power service changed; using its own executable')
+        return
+    data.extend(bytes(plan['length']-len(data)))
+    for offset,patch in plan['spans']:
+        replacement=bytes.fromhex(patch)
+        data[offset:offset+len(replacement)]=replacement
+    if hashlib.sha256(data).hexdigest()!=plan['result']:
+        raise ValueError('Invalid RAW power executable')
+    temp=target.with_suffix('.tmp')
+    try:
+        temp.write_bytes(data);temp.chmod(0o755)
+        if 'security.selinux' in os.listxattr(stock):
+            os.setxattr(temp,'security.selinux',os.getxattr(stock,'security.selinux'))
+        temp.replace(target)
+    finally:temp.unlink(missing_ok=True)
+if __name__=='__main__':
+    prepare(Path(__file__).resolve().parent,Path('/usr/bin/ins_bla'),Path('/run/x5-raw-power/ins_bla'))

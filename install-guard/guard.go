@@ -30,6 +30,7 @@ type Part struct {
 	CheckBytes    int64
 }
 type Config struct {
+	NativeInstallV2           bool
 	TargetSeed                string
 	InitialKeys               map[string][]byte
 	InstallAllowed            bool
@@ -201,7 +202,7 @@ func validate(c Config, e Evidence, phase string, s *Snapshot) error {
 	return nil
 }
 func collectPrograms(root string, c Config, e *Evidence) error {
-	if isHash(c.TargetSeed) && sourceMode(c, e.Source) == "first-install" {
+	if c.NativeInstallV2 || (isHash(c.TargetSeed) && sourceMode(c, e.Source) == "first-install") {
 		// Normalize enrollment evidence before and after publishing initial keys.
 		for _, role := range roles {
 			if e.Source.Preserved[role] == "" {
@@ -444,6 +445,14 @@ func main() {
 	if phase != "pre" && phase != "post" && phase != "inspect" {
 		fmt.Fprintln(os.Stderr, "unknown phase")
 		os.Exit(2)
+	}
+	if c.NativeInstallV2 {
+		if e := nativeDataHandoff("/", c, phase); e != nil {
+			fmt.Fprintln(os.Stderr, "Data handoff:", e)
+			os.Exit(1)
+		}
+		fmt.Println("Native installation data handoff complete; no source-version policy")
+		return
 	}
 	dir := "/tmp/x6-owner-install-" + packageID(c)[:24]
 	var err error

@@ -60,6 +60,9 @@ def recording(folder, fps, *, audio=False):
     eyes = json.loads(Path(__file__).resolve().with_name('raw-sensor-modes.json').read_text())[str(fps)]
     factory = json.loads(Path('/ins/setting/factory/system_config/kFactory/Global.json').read_text())['kFactory']
     put(folder/'calibration.json', {k:factory[k] for k in ('eis_calib','offset_calib')})
+    from white_balance import capture as capture_white_balance
+    white_balance = capture_white_balance()
+    put(folder/'white-balance.json', white_balance)
     start, end = {}, {}
     with capture_status(folder, Path.cwd()), ExitStack() as cleanup:
         # Start acceleration alongside gyro warm-up; an unavailable auxiliary channel
@@ -96,7 +99,7 @@ def recording(folder, fps, *, audio=False):
             motion_axes=AXES, timestamp_column='counter_ticks', counter_hz=start['counter_hz'],
             streams={s:dict(info=s+'-info.json', csv=s+'.csv', unit=unit, requested_hz=200) for s,unit in UNITS.items()}))
         put(folder/'clip.json', dict(exposure_file='exposure.csv', exposure_source='CamX PropertyIDSensorActualExposureTime; empty when unavailable', layout='paired-bayer-v1', fps_setting=fps, clock_start=start, size=[3840,3840],
-            sensor_metadata='sensor-metadata.json', color_calibration='Development DNG reference matrix and neutral', **audio_fields))
+            sensor_metadata='sensor-metadata.json', color_calibration='Development DNG reference matrix; per-eye capture-start WB in white-balance.json', white_balance_file='white-balance.json', white_balance_status=white_balance['status'], **audio_fields))
         try:
             yield
         finally:

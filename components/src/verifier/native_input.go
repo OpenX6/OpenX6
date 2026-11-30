@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 )
 
 // This receipt describes the exact private copy. It is never read from the SD
@@ -140,10 +139,10 @@ func verifyNativeCopyObserved(f *os.File, m manifest, versionStage bool, progres
 	return 0, nil
 }
 
-// A third-party package need not implement our release ID or completion receipt.
-// After the next boot the consumed input can be kept under a non-scanned name.
-// Never call this while its installer could still be using SD.
-func archiveNativeCard(path, digest string) error {
+// A native session ends only on a later idle boot. The caller first releases
+// the private stage and checks the original card identity. Delete only the
+// exact consumed input; this is not a firmware-success claim or rollback copy.
+func cleanupNativeCard(path, digest string) error {
 	if !validID(digest) {
 		return fail("invalid consumed digest")
 	}
@@ -170,34 +169,17 @@ func archiveNativeCard(path, digest string) error {
 	if e != nil || fmt.Sprintf("%x", m.Digest) != digest {
 		return fail("consumed native file differs")
 	}
-	to := path + "." + digest
-	if prev, err := os.Lstat(to); err == nil {
-		if !prev.Mode().IsRegular() {
-			return fail("archive collision")
-		}
-		ar, err := os.Open(to)
-		if err != nil {
-			return err
-		}
-		other, _, _, err := hashNativeInput(ar)
-		ar.Close()
-		if err != nil || other.Digest != m.Digest {
-			return fail("different archive exists")
-		}
-		return removeConsumedCardInput(f, path)
-	} else if !os.IsNotExist(err) {
-		return err
+	return removeConsumedCardInput(f, path)
+}
+
+// First full-card read must have visible progress. Closing before returning
+// releases the notice before any encrypted-firmware consent screens.
+func checkNativeCardInput(f *os.File, noticePath string, wake func()) (manifest, error) {
+	var notice stageNotice
+	if notice.begin(noticePath) && wake != nil {
+		wake()
 	}
-	if check, err := os.Lstat(path); err != nil || !os.SameFile(info, check) {
-		return fail("consumed entry replaced")
-	}
-	if e = os.Rename(path, to); e != nil {
-		return e
-	}
-	d, e := os.Open(filepath.Dir(path))
-	if e != nil {
-		return e
-	}
-	defer d.Close()
-	return d.Sync()
+	defer notice.close()
+	m, _, _, err := hashNativeInputObserved(f, notice.reporter(noticeChecking, 0, 1))
+	return m, err
 }

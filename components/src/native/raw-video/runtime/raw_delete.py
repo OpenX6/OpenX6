@@ -41,7 +41,11 @@ def resolve_item(key, cache, volumes):
                  'gyro-0.part','gyro-1.part','gyro-info.json.tmp','gyro.csv.tmp',
                  'result.json','cover.rgb','frames.csv','frames.jsonl','gyro.log','CAM0','CAM1'}
         if source.name == 'capture.x6b':
-            known.update(('exposure.csv','exposure.csv.tmp','exposure.part','accel.part','accel-info.json.tmp','audio.wav','audio.aac','audio-info.json','.writer.log','accel.csv','accel-info.json','sensor-metadata.json'))
+            known.update(('frame-index.csv','frame-times.csv','exposure.csv','exposure.csv.tmp','exposure.part','accel.part','accel-info.json.tmp','audio.wav','audio.aac','audio-info.json','.writer.log','accel.csv','accel-info.json','sensor-metadata.json'))
+            known.update(('white-balance.json', 'white-balance.json.tmp',
+                          'capture-diagnostics.jsonl', 'capture-diagnostics-summary.json',
+                          'capture-diagnostics-summary.json.tmp', 'frame-index.csv.part',
+                          'frame-times.csv.part', 'frames.csv.tmp', 'exposure.csv.part', 'verified-request.txt'))
         if source.name == 'result.json':
             # The original on-camera DNG writer keeps its final progress receipt.
             known.add('progress.json')

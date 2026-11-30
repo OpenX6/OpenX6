@@ -1,0 +1,12 @@
+[Unit]
+Description=RAW Video native recording LED
+After=x5-raw-prepare.service ins_bla.service
+ConditionPathExists=/run/x5-raw-mode/boot-ready
+
+[Service]
+ExecStart=/usr/bin/python3 /run/x5-raw-mode/lifecycle_led.py
+ExecStopPost=/usr/bin/python3 /run/x5-raw-mode/lifecycle_led.py --clear
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=8
+UMask=0077

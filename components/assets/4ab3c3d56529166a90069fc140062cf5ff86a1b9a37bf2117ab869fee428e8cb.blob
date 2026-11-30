@@ -1,0 +1,17 @@
+[Unit]
+Description=Trust USB Power conditional guard
+After=data.mount x6-trust-usb-prepare.service
+ConditionPathExists=/run/x6-boot/features-allowed
+ConditionPathExists=/run/x6-trust-usb/ready
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /usr/share/x6-trust-usb/backend.py
+ExecStopPost=/usr/bin/python3 /usr/share/x6-trust-usb/stop.py
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=15
+UMask=0077
+Nice=0

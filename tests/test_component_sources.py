@@ -12,6 +12,17 @@ from openx6.patch import apply_recipe
 
 
 class ComponentSources(unittest.TestCase):
+    def test_missing_go_dependency_rejected_before_assembly(self):
+        from openx6.kit import verify_go_inventory
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root/'src/stats/cpu_temperature.go'
+            source.parent.mkdir(parents=True)
+            source.write_text('package main\n')
+            with self.assertRaisesRegex(ValueError, 'cpu_temperature.go'):
+                verify_go_inventory(root, {})
+            verify_go_inventory(root, {'src/stats/cpu_temperature.go': digest(source)})
+
     def test_review_dispositions_cover_signed_inventory_once(self):
         profile = SOURCES/'profile.json'
         pin = json.loads((TRUST/'preview.json').read_bytes())
@@ -19,7 +30,7 @@ class ComponentSources(unittest.TestCase):
         expected = inventory(json.loads(profile.read_bytes()), pin['profile_sha256'])
         rules = json.loads((SOURCES/'stock-rules.json').read_bytes())
         self.assertEqual(len(expected), pin['files'])
-        local = {str(p.relative_to(SOURCES)): p for p in SOURCES.rglob('*') if p.is_file()}
+        local = {p.relative_to(SOURCES).as_posix(): p for p in SOURCES.rglob('*') if p.is_file()}
         del local['stock-rules.json']
         self.assertEqual(len(local) + len(rules), len(expected))
         self.assertEqual(set(local) | set(rules), set(expected))

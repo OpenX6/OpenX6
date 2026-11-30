@@ -1,0 +1,6 @@
+0x0472cf3b	register_kprobe	vmlinux	EXPORT_SYMBOL_GPL	
+0xeb78b1ed	unregister_kprobe	vmlinux	EXPORT_SYMBOL_GPL	
+0x148fd794	enable_kprobe	vmlinux	EXPORT_SYMBOL_GPL	
+0xf9a482f9	msleep	vmlinux	EXPORT_SYMBOL	
+0x96848186	scnprintf	vmlinux	EXPORT_SYMBOL	
+0x1348649e	alt_cb_patch_nops	vmlinux	EXPORT_SYMBOL	

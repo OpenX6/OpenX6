@@ -42,7 +42,16 @@ class CameraHAL(unittest.TestCase):
             spec = json.loads(recipe)
             with self.assertRaisesRegex(ValueError, 'base rejected'):
                 apply_recipe(stock, spec)
-            self.assertEqual(sha(apply_recipe(installed, spec)), hal.RUNTIME[rule['variant']][1])
+            # The builder checks RUNTIME at the HNR/interval stages, then
+            # adds the Crop main-stream gate and optional video IQ.
+            expected = hal.camera_hal_runtime(installed, rule['variant'])
+            if 'video_iq' in rule:
+                from openx6.video_iq import patch as video_iq
+                from openx6.toolchain import compiler_tools
+                tools = compiler_tools()
+                expected, _ = video_iq(expected, rule['video_iq'], SOURCES/'src/native/video-iq',
+                                       tools['clang'], tools['lld'])
+            self.assertEqual(apply_recipe(installed, spec), expected)
 
         compile_hook = hal.payload
         for source, stage in [('bridge.S', 'exposure bridge'), ('switch.S', 'native HNR'),

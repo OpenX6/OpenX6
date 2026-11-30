@@ -70,20 +70,23 @@ func TestForeignCardPipeline(t *testing.T) {
 		})
 	}
 }
-func TestNativeReturnPreservesCard(t *testing.T) {
+func TestNativeReturnDeletesConsumedCard(t *testing.T) {
 	r := t.TempDir()
 	path := filepath.Join(r, filepath.Base(consumedCardPath))
 	b := []byte("MWFI my image")
 	os.WriteFile(path, b, 0600)
 	digest := fmt.Sprintf("%x", sha256.Sum256(b))
-	if e := archiveNativeCard(path, digest); e != nil {
+	if e := cleanupNativeCard(path, digest); e != nil {
 		t.Fatal(e)
 	}
-	if v, e := os.ReadFile(path + "." + digest); e != nil || !bytes.Equal(v, b) {
-		t.Fatal("archive changed")
+	if _, e := os.Lstat(path); !os.IsNotExist(e) {
+		t.Fatal("consumed input retained", e)
+	}
+	if _, e := os.Lstat(path + "." + digest); !os.IsNotExist(e) {
+		t.Fatal("archive created", e)
 	}
 	os.WriteFile(path, b, 0600)
-	if e := archiveNativeCard(path, digest); e != nil {
+	if e := cleanupNativeCard(path, digest); e != nil {
 		t.Fatal(e)
 	}
 	c, o, n := sdFixture()
@@ -105,5 +108,62 @@ func TestNativeReturnPreservesCard(t *testing.T) {
 		if e != nil || !plan.Native {
 			t.Fatal(size, plan, e)
 		}
+	}
+}
+
+func TestNativeCleanupIdentityAndRetry(t *testing.T) {
+	d := t.TempDir()
+	path := filepath.Join(d, filepath.Base(consumedCardPath))
+	original := []byte("MWFI original input")
+	changed := []byte("MWFI replacement input")
+	digest := fmt.Sprintf("%x", sha256.Sum256(original))
+	os.WriteFile(path, changed, 0600)
+	if cleanupNativeCard(path, digest) == nil {
+		t.Fatal("deleted different input")
+	}
+	if b, _ := os.ReadFile(path); !bytes.Equal(b, changed) {
+		t.Fatal("replacement changed")
+	}
+	os.Remove(path)
+	target := filepath.Join(d, "target")
+	os.WriteFile(target, original, 0600)
+	os.Symlink(target, path)
+	if cleanupNativeCard(path, digest) == nil {
+		t.Fatal("followed symlink")
+	}
+	os.Remove(path)
+	os.WriteFile(path, original, 0600)
+	if e := cleanupNativeCard(path, digest); e != nil {
+		t.Fatal(e)
+	}
+	if e := cleanupNativeCard(path, digest); e != nil {
+		t.Fatal("repeat cleanup", e)
+	}
+	// A fresh visible package remains available for the next upgrade.
+	next := filepath.Join(d, "Insta360X6FW.bin")
+	os.WriteFile(next, changed, 0600)
+	if e := cleanupNativeCard(path, digest); e != nil {
+		t.Fatal(e)
+	}
+	if b, _ := os.ReadFile(next); !bytes.Equal(b, changed) {
+		t.Fatal("next update removed")
+	}
+	c, o, n := sdFixture()
+	o.Native = true
+	if _, e := c.Step(o); e != nil {
+		t.Fatal(e)
+	}
+	o.NativeIdle = true
+	if status, e := c.Step(o); e != nil || status != "pending-outcome-no-retry" {
+		t.Fatal("same boot ended session", status, e)
+	}
+	o.Boot = "reboot"
+	o.NativeIdle = false
+	if status, e := c.Step(o); e != nil || status != "pending-outcome-no-retry" {
+		t.Fatal("busy updater ended session", status, e)
+	}
+	o.NativeIdle = true
+	if status, e := c.Step(o); e != nil || status != "native-session-ended" || *n != 1 {
+		t.Fatal(status, e)
 	}
 }

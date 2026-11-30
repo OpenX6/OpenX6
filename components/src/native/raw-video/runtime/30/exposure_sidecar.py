@@ -4,15 +4,16 @@ import os
 HEADER = 'request,cam0_exposure_ns,cam1_exposure_ns\n'
 
 
-def finalize(folder, disk_log, first, last, expected):
+def finalize(folder, disk_log, first, last, expected, journal=None):
     saved = bytearray(last - first + 1)
-    with disk_log.open() as log:
-        for line in log:
-            if line.startswith('disk,'):
-                index = int(line.split(',', 2)[1]) - first
-                if not 0 <= index < len(saved) or saved[index]:
-                    raise ValueError('Duplicate or out-of-window disk request')
-                saved[index] = 1
+    if journal is None:
+        from paired_journal import read_journal
+        journal = read_journal(disk_log)
+    for request, _, _ in journal.rows():
+        index = request - first
+        if not 0 <= index < len(saved):
+            raise ValueError('Exposure request outside capture window')
+        saved[index] = 1
     if saved.count(1) != expected:
         raise ValueError('Exposure index disagrees with flushed frame count')
     source = folder/'exposure.part'
@@ -67,10 +68,10 @@ class ExposureOutput:
                 self.error = str(exc)
 
 
-def exposure_receipt(folder, disk_log, first, last, pairs, error):
+def exposure_receipt(folder, disk_log, first, last, pairs, error, journal=None):
     if error is None:
         try:
-            missing = finalize(folder, disk_log, first, last, pairs)
+            missing = finalize(folder, disk_log, first, last, pairs, journal)
             return dict(exposure_status='partial' if missing else 'ok', exposure_missing_pairs=missing)
         except (OSError, ValueError) as exc:
             error = str(exc)

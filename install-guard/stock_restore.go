@@ -24,7 +24,7 @@ type restorePlan struct {
 // new slot reconstructs programs exclusively from its own pinned seed.
 func stockRestore(root string, c Config, s SourceEvidence) (*restorePlan, error) {
 	const base = "data/x6-owner-features"
-	if sourceMode(c, s) != "first-install" || !isHash(c.TargetSeed) {
+	if (!c.NativeInstallV2 && sourceMode(c, s) != "first-install") || !isHash(c.TargetSeed) {
 		return nil, fmt.Errorf("not stock reinstall")
 	}
 	if _, err := os.Lstat(filepath.Join(root, base)); os.IsNotExist(err) {

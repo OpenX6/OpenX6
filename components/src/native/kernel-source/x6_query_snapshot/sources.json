@@ -1,0 +1,11 @@
+{
+  "generated_from": {
+    "x6_query_snapshot.c": "5d707d3b0fc2fd9feb513a5e3039487be0a44db92f6c1cccba2c0f38b8cb7dad",
+    "x6_build_asserts.h": "e19d34b3c198e9635cc9e8b29a02cfffea6806a87c5230b0ee92e0f720243300",
+    "imports.symvers": "9e2d417459391b0279eba822154573dc8458159706bb48d1c764e2ba964787c5"
+  },
+  "assembly": {
+    "x6_query_snapshot.S": "066577366e32ce729af817d2142944352960cdefde853293d106d5d592d6c0ad",
+    "x6_query_snapshot.mod.S": "243939d7218cde85a44569e0edfa967edf854e95768f7f79dcfd33ece64d494e"
+  }
+}

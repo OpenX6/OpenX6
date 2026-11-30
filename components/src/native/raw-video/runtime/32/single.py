@@ -73,6 +73,8 @@ def run():
     assert selected_external(CARD)==(state,dev)
     folder.mkdir();(RUN/'destination').write_text(str(folder))
     (RUN/'card-data').mkdir();(RUN/'card-data/bench.log').symlink_to(folder/'.writer.log')
+    from frame_index import IndexCapture
+    frame_index=IndexCapture(folder, folder/'.writer.log', 1 << EYE).__enter__()
     client=clock=None
     def interrupted(*_):raise InterruptedError('Capture interrupted')
     signal.signal(signal.SIGTERM,interrupted)
@@ -142,8 +144,9 @@ def run():
             finish_optional(folder, 'clip_clock_end', lambda: clip.update(clock_end=anchor()))
             put(folder/'clip.json',clip)
         assert selected_external(CARD)==(state,dev)
-        finalize_single(folder, RUN, EYE)
+        finalize_single(folder, RUN, EYE, frame_index)
     finally:
+        frame_index.cancel()
         if ae_control: ae_control.close()
         child_stop(client);child_stop(clock);restore()
 

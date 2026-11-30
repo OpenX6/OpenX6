@@ -141,20 +141,34 @@ def supported_sources():
 
 def discover():
     with closing(transport.Session()) as session:
-        return session.identity(supported_sources())
+        return session.identity(None)
 
 
-def to_card(path, result, identity, progress, byte_progress):
+def to_card(path, result, identity, progress, byte_progress, *, holder_profile=None):
     require(path.name == result.get('candidate') == FINAL and result.get('install_allowed') is True
             and result.get('owner_authorization_embedded') is True, 'Expected a verified signed build')
     size, checksum = result['bytes'], result['sha256']
+    pending = path.parent/'.openx6-holder-pending.json'
+    if holder_profile is not None and pending.exists():
+        import json
+        from .holder_transfer import resume_after_boot, validate_pending_holder
+        try:
+            old = json.loads(pending.read_text())
+        except (ValueError, OSError):
+            old = {}
+        if isinstance(old,dict) and isinstance(old.get('plan'),dict) and old['plan'].get('package_sha256') == checksum:
+            validate_pending_holder(old['plan'],holder_profile)
+            return resume_after_boot(pending, identity, progress)
+        # A new, explicitly requested build is not vetoed by an old local
+        # receipt. Keep it for diagnosis; native live state still prevents overlap.
+        pending.rename(pending.with_name(pending.name+'.previous-'+secrets.token_hex(6)))
     with regular(path) as source:
         progress('Checking local build / 正在核对本机成品')
         require(path.stat().st_size == size and hashlib.file_digest(source, 'sha256').hexdigest() == checksum,
                 'Local build changed / 本机成品已变化，请重新构建')
         source.seek(0)
         with closing(transport.Session()) as session:
-            require(session.identity(supported_sources()) == identity, 'Camera changed / 相机已切换')
+            require(session.identity(None) == identity, 'Camera changed / 相机已切换')
             client = 'x6-owner-' + secrets.token_hex(12)
             if not session.authorized(client):
                 session.query(0x56)
@@ -164,10 +178,39 @@ def to_card(path, result, identity, progress, byte_progress):
                     if time.monotonic() > until:
                         raise TimeoutError('Camera approval timed out')
                     time.sleep(.5)
-            require(session.identity(supported_sources()) == identity, 'Camera changed / 相机已切换')
-            pin = transport.execute(session, 'sha256sum /usr/bin/ins_otad').split()
-            expected = supported_sources()[identity[1].lstrip('vV')]
-            require(pin[:1] == [expected.encode()], 'Unsupported camera updater / 此升级器不支持部署')
-            progress('Checking camera SD / 正在检查机内 SD 卡')
-            return transfer(session, source, size, checksum, byte_progress,
-                            request_scan=identity[1].lstrip('vV') == '0.8.825')
+            require(session.identity(None) == identity, 'Camera changed / 相机已切换')
+            require(transport.execute(session, 'id -u').strip() == b'0', 'Root access required')
+            from . import assistant_transport
+            from .install_assistant import inspect
+            package = inspect(path)
+            require(package.sha256 == checksum and package.size == size, 'Build changed')
+            boot = transport.execute(session, 'cat /proc/sys/kernel/random/boot_id').decode().strip()
+            progress('Direct installation; bypassing the installed SD coordinator')
+            if holder_profile is None:
+                return assistant_transport.transfer(session, source, package, boot, progress, byte_progress)
+            import json, os
+            from .holder_transfer import request_for_build, resume_after_boot
+            from .install_assistant import HandoffUncertain
+            plan = request_for_build(path, result, boot, holder_profile)
+            slot=transport.execute(session,'/sbin/abctl --boot_slot').decode().strip()
+            require(slot in ('_a','_b'),'Invalid source slot')
+            plan['source_slot']=slot
+            state = dict(schema=1, serial=identity[0], plan=plan)
+            import tempfile
+            fd, name = tempfile.mkstemp(prefix='.holder-plan-',dir=path.parent)
+            temp=Path(name)
+            try:
+                with os.fdopen(fd,'w') as out:
+                    json.dump(state,out);out.flush();os.fsync(out.fileno())
+                temp.replace(pending)
+            finally:temp.unlink(missing_ok=True)
+            try:
+                assistant_transport.transfer(session, source, package, boot, progress, byte_progress)
+            except HandoffUncertain:
+                progress('Installation handoff uncertain; reconnect to confirm, no automatic reinstallation')
+                return 'HANDOFF_HOLDER_PENDING'
+            except Exception:
+                pending.unlink();raise
+            progress('Waiting for the new firmware to boot; the Holder change follows successful startup')
+            return resume_after_boot(pending, identity, progress)
+

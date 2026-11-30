@@ -1,0 +1,25 @@
+{
+  "id": 48,
+  "size": 4608,
+  "width": 4608,
+  "height": 3968,
+  "fps": 60,
+  "source_sensor_mode": 36,
+  "field_of_view": "center-crop",
+  "scaling": false,
+  "magic": "X6C9Q02",
+  "compression": "near-lossless",
+  "max_error": 1,
+  "protected_code_ranges": [
+    [
+      0,
+      84
+    ],
+    [
+      896,
+      1023
+    ]
+  ],
+  "exposure_policy": "snapshot at start; fixed during recording",
+  "recording_preview": false
+}

@@ -45,26 +45,10 @@ static void *alloc_hot(size_t n){void *v=mmap(NULL,n,PROT_READ|PROT_WRITE,MAP_PR
 static void allocpair(Pair *p){for(int e=0;e<2;e++)p->raw[e]=alloc_hot(RAW);for(int j=0;j<lanes;j++)p->out[j]=alloc_hot(cap);}
 #include "workers_spill.h"
 #include "disk.inc"
+static void release_mapping(int fd);
 #include "scheduler.h"
-typedef struct {ino_t inode;int fd;unsigned char *map;} Mapping;
-static Mapping maps[192];
-static int mapped;
-static Mapping *acquire(int foreign){
- int fd=syscall(438,pidfd,foreign,0);if(fd<0)return NULL;
- struct stat st;if(fstat(fd,&st)){close(fd);return NULL;}
- int n=0;while(n<mapped && maps[n].inode!=st.st_ino)n++;
- if(n==mapped){
-  if(mapped==192)die("map limit");
-  char path[80],line[160];size_t bytes=0;snprintf(path,sizeof(path),"/proc/self/fdinfo/%d",fd);
-  FILE *f=fopen(path,"r");if(f){while(fgets(line,sizeof(line),f))if(sscanf(line,"size: %zu",&bytes)==1)break;fclose(f);}
-  if(bytes!=29675520){close(fd);return NULL;}
-  void *addr=mmap(NULL,RAW,PROT_READ,MAP_SHARED,fd,0);if(addr==MAP_FAILED){close(fd);return NULL;}
-  maps[n]=(Mapping){st.st_ino,fd,addr};mapped++;
- }else close(fd);
- struct dma_buf_sync sync={.flags=DMA_BUF_SYNC_START|DMA_BUF_SYNC_READ};
- if(ioctl(maps[n].fd,DMA_BUF_IOCTL_SYNC,&sync))return NULL;
- return &maps[n];
-}
+#include "mapping.h"
+
 #include "input.h"
 #include "rice_verify.h"
 int main(int argc,char **argv){

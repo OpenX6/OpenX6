@@ -1,0 +1,108 @@
+{
+  "30": {
+    "CAM0": {
+      "sensor": "imx01f",
+      "sensor_mode_index": 61,
+      "descriptor_sha256": "c83fe617b443c355fcaa1abbb321451a4c408d3e33092b085d883ccb8748e2d9",
+      "analog_roi_register_xyxy_inclusive": [
+        0,
+        1088,
+        8191,
+        7103
+      ],
+      "binning_xy": [
+        1,
+        1
+      ],
+      "digital_crop_after_binning_xywh": [
+        1096,
+        8,
+        6000,
+        6000
+      ],
+      "bayer_output_wh": [
+        6000,
+        6000
+      ],
+      "sensor_bits": 10,
+      "nominal_frame_length_lines": 7700,
+      "descriptor_max_fps": 29.97003,
+      "line_length_pck": 11632,
+      "line_period_ns": 4333.333329,
+      "rolling_shutter_first_to_last_row_ns": 25995666.640671,
+      "rolling_shutter_status": "nominal sensor descriptor estimate; not optically calibrated",
+      "output_row_index_times_nominal_line_ns_not_calibrated": 25995666.640671,
+      "scaling_registers": {
+        "0x401": 0,
+        "0x404": 0,
+        "0x405": 16,
+        "0x408": 4,
+        "0x409": 72,
+        "0x40a": 0,
+        "0x40b": 8,
+        "0x40c": 23,
+        "0x40d": 112,
+        "0x40e": 23,
+        "0x40f": 112
+      },
+      "recorded_bayer_window_xywh": [
+        0,
+        0,
+        6000,
+        6000
+      ]
+    },
+    "CAM1": {
+      "sensor": "imx01f_csi2",
+      "sensor_mode_index": 61,
+      "descriptor_sha256": "f7b11db41773285b9445f4d7ac5553ce069847985e294cf3a4692bda9a1bc87d",
+      "analog_roi_register_xyxy_inclusive": [
+        0,
+        1088,
+        8191,
+        7103
+      ],
+      "binning_xy": [
+        1,
+        1
+      ],
+      "digital_crop_after_binning_xywh": [
+        1096,
+        8,
+        6000,
+        6000
+      ],
+      "bayer_output_wh": [
+        6000,
+        6000
+      ],
+      "sensor_bits": 10,
+      "nominal_frame_length_lines": 7700,
+      "descriptor_max_fps": 29.97003,
+      "line_length_pck": 11632,
+      "line_period_ns": 4333.333329,
+      "rolling_shutter_first_to_last_row_ns": 25995666.640671,
+      "rolling_shutter_status": "nominal sensor descriptor estimate; not optically calibrated",
+      "output_row_index_times_nominal_line_ns_not_calibrated": 25995666.640671,
+      "scaling_registers": {
+        "0x401": 0,
+        "0x404": 0,
+        "0x405": 16,
+        "0x408": 4,
+        "0x409": 72,
+        "0x40a": 0,
+        "0x40b": 8,
+        "0x40c": 23,
+        "0x40d": 112,
+        "0x40e": 23,
+        "0x40f": 112
+      },
+      "recorded_bayer_window_xywh": [
+        0,
+        0,
+        6000,
+        6000
+      ]
+    }
+  }
+}

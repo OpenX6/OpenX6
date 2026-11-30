@@ -1,0 +1,13 @@
+[Unit]
+Description=Camera Wi-Fi client and saved hotspot reconnect
+After=x6-wifi-client-prepare.service ins_netd.service ins_gui.service
+Wants=x6-wifi-client-prepare.service
+ConditionPathExists=/run/x6-wifi-menu/ready
+
+[Service]
+ExecStart=/usr/bin/python3 /usr/share/x6-wifi-client/backend.py
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=65
+UMask=0077
+Nice=10

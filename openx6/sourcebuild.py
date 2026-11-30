@@ -203,13 +203,16 @@ def generate_sources(root,stock,owner_path,out,go,clang,lld,predecessors=(),auto
   seed_files[name]=b
  from .menu_recipe import bind_menus
  from .release_gui import fallback_gui, feature_gui, consent_gui, DISPLAY
- require(p['display_version']==DISPLAY, 'Unsupported display version')
+ require(p['display_version'] in (DISPLAY,'1.2.36 OpenX6 1.2'), 'Unsupported display version')
  gui_tools={'clang':clang,'lld':lld}
  name='vr180-v1/gui'
  standard=seed_files[name]
  selected=bind_menus(standard,menus,gui_tools) if menus else standard
  fallback=consent_gui(fallback_gui(base(GUI),gui_tools),gui_tools)
  require(sha(fallback)==p['gui_digests']['fallback'] and sha(standard)==p['gui_digests']['feature'],'OpenX6 GUI inputs differ')
+ if p['display_version']!=DISPLAY:
+  require(fallback.count(DISPLAY.encode()+b'\0')==1,'Fallback version label missing')
+  fallback=fallback.replace(DISPLAY.encode()+b'\0',p['display_version'].encode()+b'\0')
  put(GUI,fallback)
  seed_files['vr180-v1/backup/gui']=base(GUI)
  seed_files[name]=consent_gui(feature_gui(selected,gui_tools,extension_menu=bool(menus)),gui_tools)
@@ -242,22 +245,51 @@ def generate_sources(root,stock,owner_path,out,go,clang,lld,predecessors=(),auto
  checks_feature=setup_source(seed_files['vr180-v1/gui']);seed_files['vr180-v1/setup']=compile_go('feature/gui-setup','gui-setup')
  import runpy
  rawsrc=root/'src/native/raw-video'
- runtime=runpy.run_path(str(rawsrc/'build_runtime.py'))['build'](rawsrc,zig,strip,base('/usr/lib/com.qti.feature2.rtmcx.so'))
+ # The validated Fish/mirror renderer precedes RAW crop overlays.
+ render_path='/usr/lib/camera/components/com.insta.node.render.so'
+ put(render_path,apply_recipe(read_file(stock,render_path),json.loads((rawsrc/'render-baseline.json').read_bytes())))
+ runtime=runpy.run_path(str(rawsrc/'build_runtime.py'))['build'](rawsrc,zig,strip,base('/usr/lib/com.qti.feature2.rtmcx.so'),base('/usr/lib/camera/components/com.insta.node.render.so'))
  path='/usr/share/x5-raw-video/'
  put(path+'runtime.tar',runtime)
  recipe=json.loads(base(path+'ui-recipe.json'))
  inputgui=seed_files['vr180-v1/gui']
  from .raw_menu import bind_recipe
  recipe = bind_recipe(recipe,inputgui)
- put(path+'ui-recipe.json',canonical(recipe))
  require(sha(inputgui)==recipe['pin'] and len(inputgui)==recipe['end'],'RAW GUI base mismatch')
  rawgui=bytearray(inputgui)
  for off,was,now in recipe['edits']:
   before=bytes.fromhex(was);require(rawgui[off:off+len(before)]==before,'RAW GUI hook mismatch')
   rawgui[off:off+len(before)]=bytes.fromhex(now)
+ # Retain the tested native hooks; bind hashes to this desktop's GUI layout.
+ from .ai_behavior import build as ai_behavior
+ expected=dict(p['ai_behavior_inputs'],gui=sha(rawgui))
+ ai=ai_behavior(bytes(rawgui),base('/usr/lib/com.insta.algo.core.so'),base('/usr/lib/camera/components/com.insta.node.face.so'),rawsrc.parent/'ai-behavior',clang,lld,expected)
+ rawgui=bytearray(ai['gui']);recipe['edits']+=ai['patch']['edits']
+ menu=json.loads((rawsrc/'menu-edits.json').read_bytes())
+ for off,old,new in menu['edits']:
+  old,new=bytes.fromhex(old),bytes.fromhex(new);require(rawgui[off:off+len(old)]==old,'RAW menu preimage differs');rawgui[off:off+len(old)]=new
+ recipe['edits']+=menu['edits'];rawgui=bytes(rawgui)
+ from .raw_menu_capacity import verify as verify_raw_capacity
+ verify_raw_capacity(rawgui,menu)
+ plan=json.loads((rawsrc/'render-edits.json').read_bytes());renderer=bytearray(base('/usr/lib/camera/components/com.insta.node.render.so'))
+ require(sha(renderer)==plan['base'],'RAW renderer base differs')
+ for off,old,new in plan['edits']:
+  old,new=bytes.fromhex(old),bytes.fromhex(new);require(renderer[off:off+len(old)]==old,'RAW renderer preimage differs');renderer[off:off+len(old)]=new
+ require(sha(renderer)==plan['result'],'RAW renderer differs');put('/usr/lib/camera/components/com.insta.node.render.so',bytes(renderer))
+ put('/usr/lib/com.insta.algo.core.so',ai['core']);put('/usr/lib/camera/components/com.insta.node.face.so',ai['face'])
+ def label(body):
+  old=b'1.2.36 OpenX6 1.1\0';new=p['display_version'].encode()+b'\0'
+  require(len(old)==len(new) and body.count(old)==1,'Display label layout differs');return body.replace(old,new)
+ rawgui=label(rawgui);seed_files['vr180-v1/gui']=label(inputgui)
+ recipe['pin']=sha(seed_files['vr180-v1/gui'])
+ checks_feature=setup_source(seed_files['vr180-v1/gui']);seed_files['vr180-v1/setup']=compile_go('feature/gui-setup','gui-setup')
+ put(path+'ui-recipe.json',canonical(recipe))
  setup=seed_files['vr180-v1/setup']; require(setup.count(recipe['pin'].encode())==1,'RAW startup GUI pin missing')
  pins=dict(gui=sha(rawgui),base_setup=sha(setup),setup=sha(setup.replace(recipe['pin'].encode(),sha(rawgui).encode())),recipe=sha(base(path+'ui-recipe.json')),runtime=sha(runtime))
  put(path+'pins.json',canonical(pins))
+ from .connected_features import build as connected_features
+ connected_features(root/'src/native',out,clang,lld,rawgui,setup.replace(recipe['pin'].encode(),sha(rawgui).encode()),put)
+
  shutil.copyfile(build/'gui-setup/expected.go',out/'gui-setup-feature-expected.go');setup_source(base(GUI))
  expected='package main\nvar payloads = []payload{\n'
  for key,path,label,mode in [('gui',GUI,'bin_t','0755'),('setup',SETUP,'bin_t','0755'),('sync.so','/usr/lib/hw/com.qti.chi.override.so','lib_t','0644')]:
@@ -286,6 +318,7 @@ def generate_sources(root,stock,owner_path,out,go,clang,lld,predecessors=(),auto
  require(set(entries)==set(p['actions']),'Incomplete build graph')
  if program_files:
   programs.install(program_files,program_links,stock,overlay,entries,p)
+ require(checks_base[GUI]['SHA']==sha(base(GUI)),'Fallback startup hash differs from final GUI')
  # Independent reconstruction from generated records, including the compiled
  # feature startup. This checks emitted seed offsets, not just target hashes.
  for e in records:

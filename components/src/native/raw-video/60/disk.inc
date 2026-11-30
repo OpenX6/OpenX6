@@ -70,6 +70,10 @@ static void *writer(void *unused){
    if(wrote>0){if(wrote%ALIGN_BYTES)die("unaligned partial SSD write");vec[idx].iov_base=(char*)vec[idx].iov_base+wrote;vec[idx].iov_len-=wrote;}
   }
   printf("disk,%u,%lld,%zu,%llu,%llu\n",v->h.request,(long long)offset,total,(unsigned long long)begin_write,(unsigned long long)ns());
+  /* Optional metadata, emitted only after the whole RAW record was written.
+     Existing disk/flushed receipts and binary format stay unchanged. */
+  printf("frame_index,%u,%lld,%zu,3,%llu,%llu,,\n",v->h.request,(long long)offset,total,
+         (unsigned long long)v->h.exposure[0],(unsigned long long)v->h.exposure[1]);
   offset+=total;
   pthread_mutex_lock(&dlock);memcpy(disk_spare[nspare++].blocks,v->blocks,sizeof(v->blocks));cons++;pthread_cond_broadcast(&changed);pthread_mutex_unlock(&dlock);
  }

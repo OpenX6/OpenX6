@@ -51,7 +51,7 @@ def jailed(case):
             # Verify the preload is readable as the worker before starting the vendor executable.
             with open('/caller.so', 'rb') as preload:
                 if preload.read(4) != b'\x7fELF':os._exit(111)
-            os.execve('/worker',['/worker',case,'/source.bin'],dict(LD_PRELOAD='/caller.so',LD_LIBRARY_PATH='/lib',LC_ALL='C'))
+            os.execve('/worker',['/worker',case,'/source.bin',version],dict(LD_PRELOAD='/caller.so',LD_LIBRARY_PATH='/lib',LC_ALL='C'))
         except BaseException as exc:
             os.write(3,('LAUNCH '+type(exc).__name__+' '+str(exc)+' '+str(exc.__traceback__.tb_lineno)+'\n').encode())
         finally:os._exit(110)
@@ -87,6 +87,8 @@ try:
     for n in """ld-linux-aarch64.so.1 libQseeComApi.so.1 libbase.so.0 libc.so.6 libcutils.so.0 libdmabufheap.so.0 liberpc_c.so libgcc_s.so.1 libins_base.so libins_config_definitions.so libins_error_code_string.so libins_ibus.so libins_json_helper.so libins_plugin_ibus_for_transport.so libins_share_state.so libins_trace.so libinsqsee.so.0 libion.so.0 libkcp.so liblog.so.0 libm.so.6 libminkdescriptor.so.1 libpthread.so.0 libqcbor.so.0 librt.so.1 libstdc++.so.6 libunwind.so.8 libutils.so.0""".split():
         src=next(p for d in ('/lib','/usr/lib') if (p:=Path(d)/n).is_file())
         bind(src.resolve(),jail/'lib'/n)
+    if version == '1.2.36':
+        bind(Path('/usr/lib/libins_event_track.so').resolve(), jail/'lib/libins_event_track.so')
     bind('/usr/bin/ins_otad',jail/'worker');bind(root/'caller.so',jail/'caller.so')
     for p in Path('/firmware/image').glob('ins_ta64.*'):bind(p,jail/'firmware/image'/p.name)
     for n in ('smcinvoke','dma_heap/qcom,qseecom','dma_heap/qcom,qseecom-ta','dma_heap/system','dma_heap/qcom,system','urandom','null'):

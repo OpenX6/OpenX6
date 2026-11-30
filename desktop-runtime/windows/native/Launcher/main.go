@@ -122,6 +122,8 @@ func run() error {
 		if action == "--ui-inspect" {
 			args = append(args, "--inspect")
 		}
+	case "--ui-install":
+		args = append(args, filepath.Join(root, "Reader", "install_firmware.py"), os.Getenv("OPENX6_INSTALL"))
 	case "--ui-deploy":
 		args = append(args, filepath.Join(root, "Reader", "deploy_sd.py"), filepath.Join(os.Getenv("OPENX6_OUTPUT"), "OpenX6 SD Build"), os.Getenv("OPENX6_DIGEST"))
 	default:

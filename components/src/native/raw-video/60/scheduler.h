@@ -35,6 +35,7 @@ static void init_queues(void){
 static void release_read(int fd){
  struct dma_buf_sync sync={.flags=DMA_BUF_SYNC_END|DMA_BUF_SYNC_READ};
  if(ioctl(fd,DMA_BUF_IOCTL_SYNC,&sync))die("dma end");
+ release_mapping(fd);
 }
 static void sample_if_due(Pair *p,int kind,uint64_t stop){
  /* Use an owned spare buffer. The card supplies the compressed data at verification. */

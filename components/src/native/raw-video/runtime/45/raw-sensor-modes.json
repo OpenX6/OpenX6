@@ -1,0 +1,96 @@
+{
+  "30": {
+    "CAM0": {
+      "sensor": "imx01f",
+      "sensor_mode_index": 83,
+      "descriptor_sha256": "1ac90968a3fb4c9f378cc3e0b2e35b4fe86e850595db1029eb369cefcfa2f14b",
+      "analog_roi_register_xyxy_inclusive": [
+        0,
+        128,
+        8191,
+        8063
+      ],
+      "binning_xy": [
+        1,
+        1
+      ],
+      "digital_crop_after_binning_xywh": [
+        156,
+        28,
+        7880,
+        7880
+      ],
+      "bayer_output_wh": [
+        6000,
+        6000
+      ],
+      "sensor_bits": 10,
+      "nominal_frame_length_lines": 8342,
+      "descriptor_max_fps": 29.968832,
+      "line_length_pck": 11632,
+      "line_period_ns": 4000.000055296001,
+      "rolling_shutter_first_to_last_row_ns": null,
+      "rolling_shutter_status": "not measured for sensor-internal scaling; output rows are not necessarily sensor timing rows",
+      "output_row_index_times_nominal_line_ns_not_calibrated": 23996000,
+      "scaling_registers": {
+        "0x401": 2,
+        "0x404": 0,
+        "0x405": 21,
+        "0x408": 0,
+        "0x409": 156,
+        "0x40a": 0,
+        "0x40b": 28,
+        "0x40c": 30,
+        "0x40d": 200,
+        "0x40e": 30,
+        "0x40f": 200
+      }
+    },
+    "CAM1": {
+      "sensor": "imx01f_csi2",
+      "sensor_mode_index": 83,
+      "descriptor_sha256": "6cb8c33e7c0bc72c7a13b5904ff1fceb810f6d1289525a24439c59f292ce528a",
+      "analog_roi_register_xyxy_inclusive": [
+        0,
+        128,
+        8191,
+        8063
+      ],
+      "binning_xy": [
+        1,
+        1
+      ],
+      "digital_crop_after_binning_xywh": [
+        156,
+        28,
+        7880,
+        7880
+      ],
+      "bayer_output_wh": [
+        6000,
+        6000
+      ],
+      "sensor_bits": 10,
+      "nominal_frame_length_lines": 8336,
+      "descriptor_max_fps": 29.990403,
+      "line_length_pck": 11632,
+      "line_period_ns": 4000.000009472,
+      "rolling_shutter_first_to_last_row_ns": null,
+      "rolling_shutter_status": "not measured for sensor-internal scaling; output rows are not necessarily sensor timing rows",
+      "output_row_index_times_nominal_line_ns_not_calibrated": 23996000,
+      "scaling_registers": {
+        "0x401": 2,
+        "0x404": 0,
+        "0x405": 21,
+        "0x408": 0,
+        "0x409": 156,
+        "0x40a": 0,
+        "0x40b": 28,
+        "0x40c": 30,
+        "0x40d": 200,
+        "0x40e": 30,
+        "0x40f": 200
+      }
+    }
+  }
+}

@@ -14,7 +14,7 @@ import struct
 import time
 
 CAMERA = '192.168.42.1'
-READER_VERSIONS = ('0.8.825', '0.8.827')
+READER_VERSIONS = ('0.8.825', '0.8.827', '1.2.36')
 MAX_FRAME = 1024 * 1024
 
 
@@ -162,7 +162,7 @@ class Session:
             raise ValueError('Invalid camera identity')
         serial, version, model = (v.decode('ascii') for v in values)
         numeric_version = version[1:] if version[:1] in ('v', 'V') else version
-        if not serial or numeric_version not in versions or model not in ('Insta360 X6', 'X6'):
+        if not serial or (versions is not None and numeric_version not in versions) or model not in ('Insta360 X6', 'X6'):
             raise RuntimeError('Unsupported camera or firmware version / 相机机型或版本不受支持')
         return serial, version
 

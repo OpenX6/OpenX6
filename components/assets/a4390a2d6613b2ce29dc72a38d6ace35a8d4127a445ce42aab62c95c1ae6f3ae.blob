@@ -1,0 +1,12 @@
+[Unit]
+Description=Independent battery query results
+After=data.mount systemd-modules-load.service x6-boot-guard.service x6-runtime-prepare.service
+Before=x5-raw-prepare.service
+ConditionPathExists=/run/x6-boot/features-allowed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -B /usr/share/x6-query-snapshot/load.py
+RemainAfterExit=yes
+TimeoutStartSec=25
+UMask=0077

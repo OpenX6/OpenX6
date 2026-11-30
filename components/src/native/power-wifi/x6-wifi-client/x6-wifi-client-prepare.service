@@ -1,0 +1,13 @@
+[Unit]
+Description=Prepare camera Wi-Fi client menu
+After=data.mount etc.mount x5-raw-prepare.service
+Before=ins_gui.service x6-wifi-client.service
+Wants=x5-raw-prepare.service
+ConditionPathExists=/run/x6-boot/features-allowed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/share/x6-wifi-client/prepare.py
+RemainAfterExit=yes
+TimeoutStartSec=30
+UMask=0077

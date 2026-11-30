@@ -8,6 +8,15 @@ using System.Windows.Forms;
 
 internal sealed class BuilderForm : Form
 {
+    private readonly string desktopVersion = ReadDesktopVersion();
+    private static string ReadDesktopVersion()
+    {
+        var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "desktop-release.json");
+        var text = File.ReadAllText(path);
+        var match = Regex.Match(text, "\"version\"\\s*:\\s*\"([0-9]+\\.[0-9]+\\.[0-9]+)\"");
+        if (!match.Success) throw new InvalidDataException("Missing desktop release version.");
+        return match.Groups[1].Value;
+    }
     private readonly string worker = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "OpenX6.exe");
     private readonly string cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                                                  "OpenX6", "Camera", "X6-1.2.36-modules");
@@ -23,6 +32,8 @@ internal sealed class BuilderForm : Form
     private readonly ProgressBar progress = new ProgressBar();
     private readonly FlowLayoutPanel actions = new FlowLayoutPanel { AutoSize = true, WrapContents = true };
     private readonly ToolStripMenuItem select = new ToolStripMenuItem("Choose saved module folder…");
+    private readonly ToolStripMenuItem install = new ToolStripMenuItem("Force deployment / Recovery…");
+    private string installPath = "";
     private readonly ToolStripMenuItem update = new ToolStripMenuItem("Check for updates…");
     private readonly Timer timer = new Timer { Interval = 120 };
     private OpenX6Job job;
@@ -51,6 +62,7 @@ internal sealed class BuilderForm : Form
     private void ApplyLanguage()
     {
         foreach (var entry in captions) entry.Key.Text = language.Text(entry.Value);
+        Text = language.Text("OpenX6 · SD Card Builder").Replace("OpenX6", "OpenX6 " + desktopVersion);
         foreach (var entry in menuCaptions) entry.Key.Text = language.Text(entry.Value);
         english.Checked = !language.IsChinese;
         chinese.Checked = language.IsChinese;
@@ -95,7 +107,7 @@ internal sealed class BuilderForm : Form
         var menu = new MenuStrip();
         var file = new ToolStripMenuItem("File");
         menu.Items.Add(file);
-        file.DropDownItems.AddRange(new ToolStripItem[] { select, update });
+        file.DropDownItems.AddRange(new ToolStripItem[] { select, install, update });
         menu.Items.Add(languageMenu);
         languageMenu.DropDownItems.AddRange(new ToolStripItem[] { english, chinese });
         english.Click += delegate { SelectLanguage("en"); };
@@ -104,6 +116,14 @@ internal sealed class BuilderForm : Form
         Caption(languageMenu, "Language");
         Caption(select, select.Text);
         Caption(update, update.Text);
+        Caption(install, install.Text);
+        install.Click += delegate {
+            if (job != null) return;
+            using (var dialog = new OpenFileDialog { Title = language.Text("Select plaintext firmware") }) {
+                if (dialog.ShowDialog(this) != DialogResult.OK) return;
+                installPath = dialog.FileName; StartJob("install", "Looking for your X6");
+            }
+        };
         MainMenuStrip = menu;
         grid.Dock = DockStyle.Fill;
         grid.Padding = new Padding(16);
@@ -111,7 +131,7 @@ internal sealed class BuilderForm : Form
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         grid.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        Add(LabelWith("For Wi-Fi deployment, insert an SD card with no update files."), 0, 0, 3);
+        Add(LabelWith("Wi-Fi installation needs an idle camera and an SD card with sufficient free space."), 0, 0, 3);
         Add(LabelWith("Official X6 firmware"), 0, 1);
         Add(firmware, 1, 1); Add(choose, 2, 1);
         Add(LabelWith("Build input"), 0, 2);
@@ -120,7 +140,7 @@ internal sealed class BuilderForm : Form
         status.MaximumSize = new Size(725, 72);
         Add(status, 0, 5, 3); Add(progress, 0, 6, 3);
         var folder = ButtonWith("Open output folder");
-        var deploy = ButtonWith("Deploy to SD via Wi-Fi");
+        var deploy = ButtonWith("Install via Wi-Fi");
         actions.Controls.AddRange(new Control[] { folder, deploy });
         Add(actions, 0, 7, 3);
         Controls.Add(grid); Controls.Add(menu);
@@ -204,7 +224,7 @@ internal sealed class BuilderForm : Form
     {
         bool idle = job == null, cached = IsCached;
         languageMenu.Enabled = idle;
-        choose.Enabled = select.Enabled = idle;
+        choose.Enabled = select.Enabled = install.Enabled = idle;
         read.Enabled = idle && (cached || verified);
         Caption(read, cached ? "Open cache folder" : "Unpack on my X6");
         if (cached) Caption(info, "Saved on this PC · ready for offline builds");
@@ -219,7 +239,7 @@ internal sealed class BuilderForm : Form
     {
         return new OpenX6Job(worker, arg, new Dictionary<string, string> {
             { "OPENX6_UI_LANG", language.IsChinese ? "zh" : "en" }, { "OPENX6_FW", firmware.Text }, { "OPENX6_MODULES", modules.Text }, { "OPENX6_OUTPUT", output },
-            { "OPENX6_DIGEST", digest }, { "OPENX6_UPDATE", newer }
+            { "OPENX6_INSTALL", installPath }, { "OPENX6_DIGEST", digest }, { "OPENX6_UPDATE", newer }
         });
     }
 
@@ -275,7 +295,7 @@ internal sealed class BuilderForm : Form
                 var match = Footer.Match(completed.LastOutput ?? "");
                 if (match.Success) { digest = match.Groups[1].Value; Caption(status, "Verified local copy"); }
                 else Caption(status, "Missing verified build receipt");
-            } else if (action == "deploy") Caption(status, completed.LastOutput ?? "");
+            } else if (action == "deploy" || action == "install") Caption(status, completed.LastOutput ?? "");
             else if (action == "update") Close();
         }
         if (!IsDisposed) RefreshButtons();

@@ -32,6 +32,11 @@ def prepare():
     ROOT.mkdir(mode=0o700,exist_ok=True)
     # Both inputs are installed on the read-only system slot.
     with tarfile.open(HERE/'runtime.tar') as archive:archive.extractall(ROOT)
+    # Original recording renderer is bound only inside new RAW capture sessions.
+    renderer=Path('/usr/lib/camera/components/com.insta.node.render.so')
+    original=ROOT/'preview-render-original.so'
+    original.chmod(0o755)
+    os.setxattr(original,'security.selinux',os.getxattr(renderer,'security.selinux'))
     (ROOT/'busy').write_text('0')
     (ROOT/'os').symlink_to('/run/x6-stats-overlay')
     target=GALLERY/'gui'

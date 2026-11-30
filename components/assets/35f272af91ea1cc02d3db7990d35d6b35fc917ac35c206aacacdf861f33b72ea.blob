@@ -1,0 +1,12 @@
+[Unit]
+Description=Prepare Trust USB Power menu
+After=data.mount etc.mount x5-raw-prepare.service x6-wifi-client-prepare.service
+Before=ins_gui.service x6-trust-usb.service
+ConditionPathExists=/run/x6-boot/features-allowed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/share/x6-trust-usb/prepare.py
+RemainAfterExit=yes
+TimeoutStartSec=30
+UMask=0077

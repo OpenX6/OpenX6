@@ -1,4 +1,4 @@
-"""Stock updater identities accepted by the isolated module exporter."""
+"""Updater identities accepted by the isolated module exporter."""
 import hashlib
 from pathlib import Path
 
@@ -6,6 +6,8 @@ from pathlib import Path
 UPDATERS = {
     '0.8.825': 'ba6001f68643c5c2bf4d9c86c72b3925e71583c9a123b112186b05b9e4a7688e',
     '0.8.827': 'd2ef51479725950986b9ad45a82ed2a7c60a8accafeef58a46f795b8f770531b',
+    # The maintenance updater shipped by OpenX6, not the stock 1.2.36 updater.
+    '1.2.36': '7a66e650cd7c64000b63a3a971f633cd7ea91fd5205460133527aff5103466ec',
 }
 
 

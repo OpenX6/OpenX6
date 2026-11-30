@@ -149,7 +149,9 @@ class ExportTests(unittest.TestCase):
                 session.authorized.assert_not_called()
 
     def test_rejects_mismatched_updater_before_power_or_transfer(self):
-        for version, other in [('0.8.825', '0.8.827'), ('0.8.827', '0.8.825')]:
+        for version, other in product(export.UPDATERS, repeat=2):
+            if version == other:
+                continue
             for checksum in (export.UPDATERS[other], '0' * 64, ''):
                 with self.subTest(version=version, checksum=checksum), tempfile.TemporaryDirectory() as tmp:
                     root = Path(tmp)
@@ -212,3 +214,46 @@ class ExportTests(unittest.TestCase):
                     export.export_to_cache(source, parent/'cache', 'EXAMPLE', lambda s: None)
                 transfer.assert_not_called()
                 self.assertEqual(list((parent/'cache').iterdir()), [])
+
+
+class InstalledUpdaterTests(unittest.TestCase):
+    def test_openx6_accepts_maintenance_updater_and_rejects_stock(self):
+        from camera_reader.worker.profile import check_updater
+        check_updater('1.2.36', '7a66e650cd7c64000b63a3a971f633cd7ea91fd5205460133527aff5103466ec')
+        # The factory firmware has the same numeric version, but no OpenX6 entry.
+        with self.assertRaises(ValueError):
+            check_updater('1.2.36', '07c188c47badd4061eea6d005a526e7244d514d593495d246252fff989b63a4e')
+
+    def test_guest_rechecks_version_and_actual_executable(self):
+        from camera_reader.worker.profile import check_installed
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            version = directory/'version.txt'
+            updater = directory/'updater'
+            updater.write_bytes(b'known executable')
+            checksum = hashlib.sha256(updater.read_bytes()).hexdigest()
+            with patch.dict(export.UPDATERS, {'1.2.36': checksum}):
+                version.write_text('Version:V1.2.36\nqcs8625_Version:V1.2.36\n')
+                check_installed('1.2.36', version, updater)
+                updater.write_bytes(b'modified executable')
+                with self.assertRaises(ValueError):
+                    check_installed('1.2.36', version, updater)
+                version.write_text('qcs8625_Version:V0.8.827\n')
+                with self.assertRaises(ValueError):
+                    check_installed('1.2.36', version, updater)
+
+
+class ConnectionTimingTests(unittest.TestCase):
+    def test_input_is_verified_before_opening_camera_connection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root/'official.bin'
+            source.touch()
+            with patch.object(export.transport, 'Session') as connect:
+                def inspect(stream):
+                    connect.assert_not_called()
+                    raise ValueError('invalid input')
+                with patch.object(export, 'inspect_stream', side_effect=inspect):
+                    with self.assertRaisesRegex(ValueError, 'invalid input'):
+                        export.export_to_cache(source, root/'cache', 'EXAMPLE', print)
+                connect.assert_not_called()

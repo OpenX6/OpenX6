@@ -24,11 +24,11 @@ def run(folder, pinned, ask, progress, byte_progress):
             and result.get('owner_authorization_embedded') is True, 'Signed build receipt mismatch')
     identity = deploy.discover()
     prompt = (f"X6 {identity[1]}  |  {tr('Serial ending')} {identity[0][-6:]}\n\n"
-              + tr('Match the label on your camera. Use a powered, idle X6 with its SD card inserted and no firmware at the card root. Tap Allow on the camera if prompted.')
+              + tr('Check the camera serial. Keep power and SD connected. This installs your build and, after successful startup, changes the camera Holder to this computer. Settings and calibration are retained.')
               + '\n\n' + tr('Deploy this build? Installation may begin immediately after readback verification. Your local package will be kept.'))
     if not ask(prompt):
         return 'CANCELLED'
-    return deploy.to_card(path, result, identity, progress, byte_progress)
+    return deploy.to_card(path, result, identity, progress, byte_progress, holder_profile=Path(os.environ['LOCALAPPDATA'])/'OpenX6/Native/Holder/owner-public.json')
 
 
 def main():
@@ -41,12 +41,15 @@ def main():
                  info, lambda label,n,total: info(f'{tr(label)}: {100*n//total}%'))
     messages = {
         'CANCELLED': 'Cancelled. Nothing was sent.',
+        'INSTALLED_HOLDER_CHANGED': 'New firmware boot confirmed. Camera Holder now matches this computer; settings and calibration retained.',
+        'HANDOFF_HOLDER_PENDING': 'Waiting for camera reconnection. Click Deploy again to resume boot and Holder confirmation; firmware will not be sent again.',
+        'HANDED_OFF': 'Native updater accepted the handoff. Keep power and SD connected until the camera finishes. This is not yet boot confirmation.',
         'SCAN_REQUESTED': 'SD readback verified. A card scan was requested. Watch the camera for installation.',
         'SCAN_UNCONFIRMED': 'SD readback verified. Scan not confirmed. Check the camera before retrying.',
         'PUBLISHED': 'SD readback verified. The file is ready on the camera SD card.',
     }
     message = tr(messages[status])
-    if status != 'CANCELLED':
+    if status not in ('CANCELLED', 'HANDED_OFF', 'INSTALLED_HOLDER_CHANGED', 'HANDOFF_HOLDER_PENDING'):
         message += ' ' + tr('Keep the card and power connected. If an update is in progress, let it finish. '
                     'If the camera stays idle, restart normally with the card inserted. '
                     'At a charging screen press Power once.')

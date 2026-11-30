@@ -30,7 +30,7 @@ def feature_sets(manifest,predecessors):
 
 def configuration(build,report,install_allowed=False):
     root=Path(__file__).parents[1]/'install-guard';platform=json.loads((root/'platform.json').read_text());c={k:platform[k] for k in ['AbctlSHA256','Sources','Parts']}
-    require(type(install_allowed) is bool,'Invalid explicit install policy');c['InstallAllowed']=install_allowed;c['OwnerTrust']={p:digest(build/'overlay'/p) for p in PUBLICS};c['PublicSHA256']=c['OwnerTrust'][PUBLICS[-1]]
+    require(type(install_allowed) is bool,'Invalid explicit install policy');c['NativeInstallV2']=True;c['InstallAllowed']=install_allowed;c['OwnerTrust']={p:digest(build/'overlay'/p) for p in PUBLICS};c['PublicSHA256']=c['OwnerTrust'][PUBLICS[-1]]
     release=json.loads((build/'release-inputs.json').read_text());seed=json.loads((build/'overlay/usr/share/x6-firstboot-seed/manifest.json').read_text());c['FeatureSets']=feature_sets(seed,release['predecessors'])
     # Older layouts carry only public program hashes. The source installation
     # supplies its own trusted Holder and preferences at maintenance time.
@@ -67,6 +67,7 @@ def configuration(build,report,install_allowed=False):
 
 def verify_installer(out,allow_install=False):
     out=Path(out);d=out/'installer';meta=json.loads((d/'build.json').read_text());c=json.loads((d/'guard-config.json').read_text())
+    require(c.get('NativeInstallV2') is True,'Refuse to build a legacy source-version installation guard')
     require(c['InstallAllowed'] is False or (allow_install is True and c['InstallAllowed'] is True),'Installation guard unlocked');require(meta['install_allowed']==c['InstallAllowed'],'Guard policy differs from build record')
     require(digest(d/'guard-config.json')==meta['config_sha256'],'Guard configuration changed')
     for n,h in meta['sources'].items():require(digest(d/n)==h,'Guard source changed')

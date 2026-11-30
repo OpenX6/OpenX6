@@ -13,3 +13,8 @@ def build(destination):
     (destination/'profile.py').write_bytes((source/'profile.py').read_bytes())
     (destination/'guest.py').write_bytes((source/'guest.py').read_bytes())
     (destination/'deploy.py').write_bytes((source/'deploy.py').read_bytes())
+
+    for name in ('assistant.py','install_spool.py','holder_transfer.py','holder_finish.py'):
+        (destination/name).write_bytes((source/name).read_bytes())
+    from camera_reader.build_assistant import build as build_handoff
+    build_handoff(source.parents[1],destination/'handoff')

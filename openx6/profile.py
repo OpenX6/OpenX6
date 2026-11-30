@@ -24,6 +24,8 @@ GENERATED={'/etc/nginx/conf.d/fileops.conf',PROFILE_PATH,'/usr/local/sbin/x6-own
 TARGETS['/usr/local/sbin/openx6-zebra']='zebra'
 GENERATED.update({'/usr/share/x5-raw-video/runtime.tar','/usr/share/x5-raw-video/pins.json'})
 
+GENERATED.update(['/ins/etc/x6_owner_patch_manifest.json', '/usr/local/sbin/x6-owner-late-start', '/usr/share/x6-firstboot-seed/delta.bin', '/usr/share/x6-firstboot-seed/manifest.json', '/usr/share/x6-ff-pano-sole-main-v1.json', '/etc/nginx/conf.d/fileops.conf', '/usr/share/x5-raw-video/runtime.tar', '/usr/share/x5-raw-video/pins.json', '/usr/lib/com.insta.algo.core.so', '/usr/lib/camera/components/com.insta.node.face.so', '/usr/share/x6-query-snapshot/x6_query_snapshot.ko', '/usr/share/x6-query-snapshot/manifest.json', '/usr/share/x6-wifi-client/patch.json', '/usr/share/x6-wifi-client/manifest.json', '/usr/share/x6-trust-usb/patch.json', '/usr/share/x6-trust-usb/manifest.json', '/usr/share/x6-trust-usb/x6_trust_usb.ko'])
+
 def load_profile(root):
  root=Path(root)
  with regular(root/'profile.json') as f:p=json.load(f)

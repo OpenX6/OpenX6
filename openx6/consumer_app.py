@@ -12,6 +12,7 @@ def configure_runtime(runtime):
     os.environ.update(PATH=os.pathsep.join([str(tools/'bin'),str(tools/'go/bin'),'/usr/bin','/bin']),
                       OPENX6_TOOL_BIN=str(tools/'bin'), GOROOT=str(tools/'go'), ZIG_LIB_DIR=str(tools/'zig-lib'),
                       OPENX6_LIBCRYPTO=str(tools/'libcrypto'), OPENX6_LLD=str(tools/'bin/lld'),
+                      OPENX6_KERNEL_LLD=str(tools/'bin/kernel-lld'),
                       GOTOOLCHAIN='local',GOPROXY='off',GOENV='off',GOSUMDB='off')
     for key in ('GOFLAGS','GOOS','GOARCH','GOWORK','CC','CXX'):
         os.environ.pop(key, None)
@@ -24,6 +25,12 @@ def holder_home():
 
 
 def deployment_message(result):
+    if result == 'INSTALLED_HOLDER_CHANGED':
+        return 'New firmware boot confirmed. Camera Holder now matches this computer; settings and calibration retained.'
+    if result == 'HANDOFF_HOLDER_PENDING':
+        return 'Waiting for camera reconnection. Click Deploy again to resume boot and Holder confirmation; firmware will not be sent again.'
+    if result == 'HANDED_OFF':
+        return 'Native updater accepted the handoff. Keep power and SD connected until the camera finishes. This is not yet boot confirmation.'
     if result == 'SCAN_REQUESTED':
         return 'Verified on SD. Scan requested. Keep power and card connected and watch the camera for the update.'
     prefix = 'Verified on SD. Scan unconfirmed.' if result == 'SCAN_UNCONFIRMED' else 'Verified on SD.'
@@ -51,7 +58,7 @@ def main():
     import tkinter as tk
     from tkinter import filedialog, messagebox, ttk
     from camera_reader.power import NOTICE
-    from camera_reader import export as camera_export, deploy as sd_deploy
+    from camera_reader import export as camera_export, deploy as sd_deploy, assistant_transport
     from queue import Empty, Queue
     from threading import Thread
     from .official import inspect
@@ -78,7 +85,10 @@ def main():
     root = tk.Tk()
     from .tk_language import InterfaceLanguage
     ui = InterfaceLanguage(root, holder_home().parent / 'ui-language')
-    ui.bind(root.title, 'OpenX6 · SD Card Builder')
+    version_file = stamp if stamp.is_file() else Path(__file__).resolve().parents[1]/'release/desktop-channel.json'
+    desktop_version = json.loads(version_file.read_bytes())['version']
+    ui.bind(lambda caption: root.title(caption.replace('OpenX6', 'OpenX6 ' + desktop_version, 1)),
+            'OpenX6 · SD Card Builder')
     box = ttk.Frame(root, padding=18)
     box.pack(fill='both',expand=True)
     fields = [tk.StringVar(),tk.StringVar()]
@@ -103,8 +113,7 @@ def main():
     def clear_result():
         nonlocal built
         built = None
-        folder_button.grid_remove()
-        deploy_button.grid_remove()
+        refresh_actions()
     cancel_export = None
     busy = False
     buttons = []
@@ -159,6 +168,7 @@ def main():
                 text = value() if kind == 'done' else value
                 if text is not None:
                     status.set(text)
+                refresh_actions()
         except Empty:
             pass
         root.after(100,poll)
@@ -171,7 +181,7 @@ def main():
             if i == 0:
                 status.set('Checking firmware')
                 run(lambda:inspect(Path(path))[0]['version'],lambda v:'Verified '+v)
-    ttk.Label(box, text='For Wi-Fi deployment, insert an SD card with no update files.').grid(row=0,column=0,columnspan=3,sticky='w',pady=(0,10))
+    ttk.Label(box, text='Wi-Fi installation needs an idle camera and an SD card with sufficient free space.').grid(row=0,column=0,columnspan=3,sticky='w',pady=(0,10))
     for i, label in enumerate(('Official X6 firmware','Build input')):
         ttk.Label(box,text=label).grid(row=i+1,column=0,sticky='w')
         ttk.Entry(box,textvariable=fields[i],width=42,state='readonly').grid(row=i+1,column=1,padx=(8,10),pady=4,sticky='ew')
@@ -201,7 +211,7 @@ def main():
             serial, version = identity
             nonlocal cancel_export
             if version.lower().removeprefix('v') not in camera_export.UPDATERS:
-                return 'On-camera unpack requires stock 0.8.825 or 0.8.827.'
+                return 'On-camera unpack requires stock 0.8.825 / 0.8.827 or OpenX6 1.2.36.'
             message = ui.text('Match this serial suffix to your camera. Keep it on and connected. Tap Allow on the camera if prompted. OpenX6 will save three verified modules on this computer.')
             prompt = f'Insta360 X6 · {version} · SN …{serial[-6:]}\n\n' + message + '\n\n' + ui.text(NOTICE.splitlines()[0])
             if not messagebox.askokcancel(ui.text('Unpack on my X6'), prompt, parent=root, default='cancel'):
@@ -246,8 +256,6 @@ def main():
         def completed(receipt):
             nonlocal built
             built = dest/receipt['candidate'], receipt
-            folder_button.grid()
-            deploy_button.grid()
             return 'Verified local copy: ' + str(built[0])
         run(lambda:build_sd(firmware,material,dest,holder_home(),
                             progress=lambda s:events.put(('progress',s)), byte_progress=on_bytes),
@@ -264,11 +272,11 @@ def main():
         path, receipt = built
         def confirm(identity):
             serial, version = identity
-            message = ui.text('Check the serial on your X6. Keep power connected, the camera idle and the SD card inserted. Publishing the verified file can start installation. The copy on your computer is kept.')
+            message = ui.text('Check the camera serial. Keep power and SD connected. This installs your build and, after successful startup, changes the camera Holder to this computer. Settings and calibration are retained.')
             if not messagebox.askokcancel(ui.text('Deploy over Wi-Fi'), f'X6 · {version} · SN …{serial[-6:]}\n\n' + message,
                                          parent=root, default='cancel'):
                 return 'Canceled'
-            run(lambda: sd_deploy.to_card(path, receipt, identity, lambda s: events.put(('progress',s)), on_bytes),
+            run(lambda: sd_deploy.to_card(path, receipt, identity, lambda s: events.put(('progress',s)), on_bytes, holder_profile=holder_home()/'owner-public.json'),
                 deployment_message)
         def discover_deploy():
             try:
@@ -277,12 +285,40 @@ def main():
                 raise ValueError('Connect to camera Wi-Fi and retry') from exc
         status.set('Looking for your X6')
         run(discover_deploy, confirm)
+    def install_selected():
+        name = filedialog.askopenfilename(title=ui.text('Select plaintext firmware'), parent=root)
+        if not name: return
+        path = Path(name)
+        def confirm(identity):
+            serial, version = identity
+            message = ui.text('Deploy this plaintext firmware through the native updater? Keep the camera idle, powered, and its SD card inserted. This bypasses the old SD coordinator only. The package and its own installation checks remain unchanged. This mode does not transfer Holder ownership automatically.')
+            if not messagebox.askokcancel(ui.text('Force deployment / Recovery'), f'X6 · {version} · SN …{serial[-6:]}\n{path.name}\n\n'+message, parent=root, default='cancel'):
+                return 'Canceled'
+            run(lambda: assistant_transport.install_file(path, identity, lambda s: events.put(('progress',s)), on_bytes), deployment_message)
+        run(assistant_transport.discover, confirm)
+    file_menu.add_command(label='Force deployment / Recovery…',command=lambda: None if busy else install_selected())
+    assistant_index = file_menu.index('end')
     folder_button = ttk.Button(box,text='Open output folder',command=open_output)
-    deploy_button = ttk.Button(box,text='Deploy to SD via Wi-Fi',command=deploy)
+    deploy_button = ttk.Button(box,text='Install via Wi-Fi',command=deploy)
     for row, button in enumerate((folder_button, deploy_button), start=7):
         button.grid(row=row,column=2,sticky='ew',pady=2)
-        button.grid_remove()
+        button.state(['disabled'])
         buttons.append(button)
+    def refresh_actions():
+        # Reserve the action rows from startup. A user-sized Tk window does not
+        # grow when grid_remove() widgets return after a successful build.
+        for button in (folder_button, deploy_button):
+            button.state(['disabled' if busy or built is None else '!disabled'])
+
+    def fit_controls(event=None):
+        # Also account for wrapped status text and switching UI languages.
+        # Configure is emitted when the frame's requested size changes, even
+        # when its parent currently has a fixed geometry.
+        root.minsize(box.winfo_reqwidth(), box.winfo_reqheight())
+
+    box.bind('<Configure>', fit_controls, add='+')
+    for value in (status, info, ui.choice):
+        value.trace_add('write', lambda *_: root.after_idle(fit_controls))
     ttk.Label(box,textvariable=status,wraplength=580).grid(row=5,column=0,columnspan=3,sticky='w')
     bar = ttk.Progressbar(box, mode='indeterminate')
     bar.grid(row=6, column=0, columnspan=3, sticky='ew', pady=6)
@@ -324,9 +360,11 @@ def main():
     ui.attach(box)
     ui.set_menu(menubar, menubar.index('end'), 'File')
     ui.set_menu(file_menu, 0, 'Choose saved module folder…')
+    ui.set_menu(file_menu, assistant_index, 'Force deployment / Recovery…')
     if channel and channel.get('repository'):
         ui.set_menu(file_menu, update_index, 'Check for updates…')
     ui.add_selector(menubar)
+    root.after_idle(fit_controls)
     root.protocol('WM_DELETE_WINDOW',lambda:None if busy else root.destroy())
     root.after(100,poll)
     root.mainloop()

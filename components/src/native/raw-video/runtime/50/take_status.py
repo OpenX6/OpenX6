@@ -83,6 +83,9 @@ def stop_reason(run):
 
 
 def save_stop_reason(run, reason):
+    if reason == 'shutter':
+        try:reason=(run/'guard-stop-reason').read_text().strip() or reason
+        except FileNotFoundError:pass
     (run/'stop-reason').write_text(reason)
     try:
         folder = Path((run/'destination').read_text())
@@ -135,28 +138,30 @@ def seal_take(folder, run, receipt):
     copy_log_tail(folder, run)
 
 
-def finalize_paired(folder, run, fps):
+def finalize_paired(folder, run, fps, following=None, frame_index=None):
     try:
         log = run/'card-data/bench.log'
-        with log.open() as f:
-            flushed = [r for r in csv.reader(f) if r and r[0] == 'flushed']
-        if len(flushed) != 1 or int(flushed[0][2]) != (folder/'capture.x6b').stat().st_size:
-            raise ValueError('RAW flush receipt does not match file size')
+        from paired_journal import read_journal
+        journal = following.finish() if following is not None else read_journal(log)
         lo, hi, received, io_error = json.loads((run/'card-data/window').read_text())
-        pairs, size = int(flushed[0][1]), int(flushed[0][2])
-        if not 0 < pairs <= received <= hi-lo+1 or size <= 0:
-            raise ValueError('Invalid RAW frame count')
+        size = (folder/'capture.x6b').stat().st_size
+        journal.validate(size, lo, hi, received)
+        pairs = journal.count
         from exposure_sidecar import exposure_receipt
-        exposure = exposure_receipt(folder, log, lo, hi, pairs, io_error)
+        exposure = exposure_receipt(folder, log, lo, hi, pairs, io_error, journal)
         seal_take(folder, run, dict(fps_setting=fps, **exposure, request_window=[lo, hi],
-                                   received_pairs=received, pairs=pairs, bytes=size))
+                                   received_pairs=received, pairs=pairs, bytes=size,
+                                   writer_observations=dict(input_results=journal.input_observations,
+                                                            max_record_write_ns=journal.max_write_ns)))
+        from frame_index import publish_optional
+        publish_optional(folder, frame_index, pairs, size)
     except Exception as exc:
         error(folder, 'raw_finalize', exc)
         update(folder, raw_status='unsealed', phase='failed')
         raise
 
 
-def finalize_single(folder, run, eye):
+def finalize_single(folder, run, eye, frame_index=None):
     try:
         clip = json.loads((folder/'clip.json').read_text())
         size = (folder/'capture.x6b').stat().st_size
@@ -183,6 +188,8 @@ def finalize_single(folder, run, eye):
         seal_take(folder, run, dict(fps_setting=30, layout=clip['layout'], eye=clip['eye'],
                   hardware_window=[first, last], frames=count, queue_peak=peak,
                   gaps=last-first+1-count, bytes=size, exposure_status='ok'))
+        from frame_index import publish_optional
+        publish_optional(folder, frame_index, count, size)
         # Keep the writer log when optional metadata failed, to permit diagnosis.
         if not read_status(folder)['errors']:
             (folder/'.writer.log').unlink(missing_ok=True)

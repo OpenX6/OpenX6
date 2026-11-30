@@ -1,0 +1,11 @@
+{
+  "generated_from": {
+    "x6_trust_usb.c": "66fa6cb931ac3661184cdf36288e806c670e1c1aafd08cb6a6bc9f3ce30c160b",
+    "x6_build_asserts.h": "e19d34b3c198e9635cc9e8b29a02cfffea6806a87c5230b0ee92e0f720243300",
+    "imports.symvers": "f4b4119263ed206f10ae2412c7660bd2b5731da637eb6a20bb7956cc897cb21d"
+  },
+  "assembly": {
+    "x6_trust_usb.S": "50cb34e52242a00b409980128d548e838c37a27ac7f8709262b066e7c525ebe8",
+    "x6_trust_usb.mod.S": "29d0a847e1c81f505d242ef704596b593b2cae1638530206fc175d9cb5d05eac"
+  }
+}

@@ -26,7 +26,7 @@ def main():
         return verify_modules(parent/CACHE)
     serial, version = discover()
     if version.lower().removeprefix('v') not in UPDATERS:
-        raise ValueError('On-camera unpack requires stock 0.8.825 or 0.8.827.')
+        raise ValueError('On-camera unpack requires stock 0.8.825 / 0.8.827 or OpenX6 1.2.36.')
     message = (f'Insta360 X6 {version} · SN …{serial[-6:]}\n\n'
                + tr('Match this serial suffix to your camera. Keep it on and connected. Tap Allow on the camera if prompted. OpenX6 will save three verified modules on this computer.')
                + '\n\n' + tr(NOTICE.splitlines()[0]) + '\n' + tr('Continue?'))

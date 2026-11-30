@@ -77,7 +77,7 @@ class WiFiSD(unittest.TestCase):
 
     def test_only_verified_local_copy_and_expected_target(self):
         identity = ('EXAMPLE123', 'v0.8.825')
-        payload = b'signed desktop output'
+        payload = b'MWFI'+bytes(10000)
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/deploy.FINAL
             path.write_bytes(payload)
@@ -85,10 +85,11 @@ class WiFiSD(unittest.TestCase):
                            candidate=path.name, install_allowed=True, owner_authorization_embedded=True)
             session = Mock()
             session.identity.return_value = identity
-            good_pin = deploy.supported_sources()['0.8.825'].encode()
+            from camera_reader import assistant_transport
+            boot=b'12345678-1234-1234-1234-123456789abc'
             with (patch.object(transport,'Session',return_value=session) as connect,
-                  patch.object(transport,'execute',return_value=good_pin+b'  /usr/bin/ins_otad') as execute,
-                  patch.object(deploy,'transfer') as send):
+                  patch.object(transport,'execute',return_value=b'0') as execute,
+                  patch.object(assistant_transport,'transfer',return_value='HANDED_OFF') as send):
                 def attempt(r=receipt):
                     deploy.to_card(path,r,identity,Mock(),Mock())
                 for changed in ({'sha256':'0'*64},{'install_allowed':False},{'owner_authorization_embedded':False}):
@@ -102,7 +103,7 @@ class WiFiSD(unittest.TestCase):
                 execute.return_value=b'wrong'
                 with self.assertRaises(ValueError): attempt()
                 send.assert_not_called()
-                execute.return_value=good_pin
+                execute.side_effect=[b'0',boot]
                 attempt()
                 send.assert_called_once()
                 self.assertEqual(path.read_bytes(),payload)

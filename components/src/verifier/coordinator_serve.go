@@ -121,7 +121,7 @@ func maintenanceReady(expected, current string, readErr error, enrolled bool) bo
 	return enrolled && readErr == nil && validID(expected) && current == expected
 }
 
-func runCoordinator() error {
+func runLegacyCoordinator() error {
 	if runtime.GOOS != "linux" || runtime.GOARCH != "arm64" || os.Geteuid() != 0 {
 		return fail("target Linux ARM64 root required")
 	}
@@ -267,7 +267,7 @@ func runCoordinator() error {
 			}
 		}
 		if presence == "present" && c.State.Native && c.State.Phase == "completed" && card == c.State.Card && cleanedDigest == c.State.Digest {
-			if err := archiveNativeCard(consumedCardPath, c.State.Digest); err != nil {
+			if err := cleanupNativeCard(consumedCardPath, c.State.Digest); err != nil {
 				fmt.Println(err)
 				time.Sleep(5 * time.Second)
 				continue

@@ -2,17 +2,23 @@
 
 ## English
 
+### Desktop 1.2
+
+See the [approved bilingual 1.2 release notes](docs/releases/1.2.md) for current RAW formats, controls and installation changes.
+
 > **You can install OpenX6 for the first time only on an X6 currently running stock 0.8.825 or 0.8.827.** Keep the camera on its early firmware until you install OpenX6. Use the official 1.2.36 download only as a build input on your computer. **Do not copy the official Insta360 firmware package to the SD card.**
 >
 > **After installing OpenX6, do not install official firmware through the Insta360 app or from an SD card.** There is currently no known reliable way to reinstall OpenX6 after returning to stock firmware. Use a compatible OpenX6 SD package for future updates.
 
 The Mac and Windows desktop tools build these capture modes from the official X6 1.2.36 package.
 
-### RAW Video
+**Build after an SD installation.** Unpack on my X6 now also supports cameras already running OpenX6 based on 1.2.36. An empty desktop cache can be populated from the official download using your camera, then reused to build and sign updates with your local Holder. Firmware verification finishes before opening the camera connection, avoiding a connection timeout during slow file reads.
+
+### RAW Video · original 1.1 formats
 
 In the 360 shooting menu, select **RAW Video** and connect an external SSD. The format picker offers 3840 × 3840 per lens at 30, 50 or 60 fps with both lenses, and 7680 × 7680 lossless RAW10 at 30 fps from the selected front or back lens. In the latter mode the preview stops during recording. Setting shutter or ISO to Auto lets that value follow the light while a manually set value stays fixed. Each take stores its Bayer video in an `.x6b` file, with audio and separate timing, exposure, calibration and motion files for desktop processing.
 
-Both lenses deliver 14-bit Bayer samples (0–16,383). The frame rate determines how finely the file preserves those values.
+The original full-view dual-lens 8K modes deliver 14-bit Bayer samples (0–16,383). The frame rate determines how finely the file preserves those values.
 
 | Lenses recorded | Per-lens format | Compression and precision | Estimated total sustained write |
 | --- | --- | --- | ---: |
@@ -150,17 +156,21 @@ For the full installation steps, see [the user guide](README.md).
 
 ## 中文
 
+### 桌面工具 1.2
+
+本次 RAW 规格、相机控制与安装改进见[1.2 中英文更新说明](docs/releases/1.2.md)。
+
 > **首次安装 OpenX6 只支持机身当前运行原厂 0.8.825 或 0.8.827 的 X6。** 首装前请保留机身的早期固件。官方 1.2.36 只用于在电脑上构建 OpenX6。**不要把 Insta360 官方固件包拷入 SD 卡。**
 >
 > **装好 OpenX6 后，请勿通过 Insta360 App 或 SD 卡刷回官方固件。** 刷回后，目前没有已知可靠的方法重新安装 OpenX6。后续更新请使用兼容的 OpenX6 卡刷包。
 
 Mac 和 Windows 桌面工具均以官方 X6 1.2.36 包为输入，构建包含下列拍摄档位的卡刷包。
 
-### RAW Video
+### RAW Video · 原 1.1 档位
 
 连接外置 SSD 后，在 360 拍摄菜单选择 **RAW Video**。双眼档每眼 3840 × 3840，可选 30、50 或 60 fps。单眼档可选前镜头或后镜头，以 7680 × 7680、30 fps 无损记录 RAW10，开录后停止取景。快门和 ISO 可分别设为自动或手动，选自动的项目会在录制中跟随光线。每条素材的 Bayer 视频存为 `.x6b`，同目录保存音频、帧时间、曝光、标定和运动数据，供桌面后期使用。
 
-双眼三档都读取 14-bit Bayer，每个像素的输入码值范围为 0–16383。帧率决定文件能保留多细的色阶。
+原全视场 8K 双眼三档都读取 14-bit Bayer，每个像素的输入码值范围为 0–16383。帧率决定文件能保留多细的色阶。
 
 | 镜头 | 每眼规格 | 压缩与精度 | 参考持续写速（整机合计） |
 | --- | --- | --- | ---: |

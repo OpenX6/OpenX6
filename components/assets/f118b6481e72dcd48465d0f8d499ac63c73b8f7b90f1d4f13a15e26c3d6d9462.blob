@@ -1,0 +1,6 @@
+[Unit]
+Wants=x5-raw-power-prepare.service
+After=x5-raw-power-prepare.service
+
+[Service]
+BindReadOnlyPaths=-/run/x5-raw-power/ins_bla:/usr/bin/ins_bla

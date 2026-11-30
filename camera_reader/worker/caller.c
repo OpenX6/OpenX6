@@ -71,7 +71,18 @@ static void badcall(int sig,siginfo_t *info,void *u) {
 }
 static int entry(int argc, char **argv, char **env) {
     setvbuf(stdout,NULL,_IONBF,0); setvbuf(stderr,NULL,_IONBF,0);
-    test=argv[1]; if (!test || !argv[2] || getuid()!=1000) die("isolation");
+    if (argc != 4 || getuid() != 1000) die("isolation");
+    test = argv[1];
+    uintptr_t manager, guard, prepare_address, split_address;
+    if (!strcmp(argv[3], "0.8.825") || !strcmp(argv[3], "0.8.827")) {
+        manager = 0x35e258; guard = 0x35ef98;
+        prepare_address = 0x183870; split_address = 0x199460;
+    } else if (!strcmp(argv[3], "1.2.36")) {
+        manager = 0x374230; guard = 0x374f98;
+        prepare_address = 0x194f60; split_address = 0x1ab670;
+    } else {
+        die("unsupported updater");
+    }
     dl_iterate_phdr(find_main,0); if (!base) die("missing PIE");
     struct sigaction sa={.sa_sigaction=badcall,.sa_flags=SA_SIGINFO};
     if(prctl(PR_SET_DUMPABLE,0) || sigaction(SIGSYS,&sa,0)) _exit(118); restrict_calls();
@@ -91,13 +102,13 @@ static int entry(int argc, char **argv, char **env) {
         dprintf(3,"PUBLIC init=%d rc=%d length=%u\n",i,r,len);_exit(i||r||len!=294);
     }
     // Seed the c9 configuration normally set by the service during startup.
-    struct sso *mgr=*(struct sso**)(base+0x35e258);
-    **(uint64_t**)(base+0x35ef98)=1;string_arg(mgr,"c9");
+    struct sso *mgr=*(struct sso**)(base+manager);
+    **(uint64_t**)(base+guard)=1;string_arg(mgr,"c9");
     ((unsigned char*)mgr)[0x38]=1;
     unsigned char meta[0x1200] __attribute__((aligned(16)))={0};
     struct sso source,dir;string_arg(&source,argv[2]);string_arg(&dir,"/out");
-    int (*prepare)(void*,void*)=(void*)(base+0x183870);
-    int (*split)(void*,void*,void*,void*)=(void*)(base+0x199460);
+    int (*prepare)(void*,void*)=(void*)(base+prepare_address);
+    int (*split)(void*,void*,void*,void*)=(void*)(base+split_address);
     unsigned char cancel=named("cancel");
     int prep=prepare(&source,meta);
     int rc=prep ? prep : split(&source,&dir,meta,&cancel);

@@ -1,0 +1,2 @@
+[Unit]
+Wants=x6-trust-usb-prepare.service x6-trust-usb.service

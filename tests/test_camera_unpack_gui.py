@@ -63,7 +63,7 @@ class CameraUnpackGUI(unittest.TestCase):
                     release_build.set()
                 idle()
                 self.assertFalse(bar.grid_info())
-                folder, deploy_button = button('Open output folder'), button('Deploy to SD')
+                folder, deploy_button = button('Open output folder'), button('Install via Wi-Fi')
                 self.assertTrue(folder.grid_info() and deploy_button.grid_info())
                 with patch('subprocess.run') as opened:
                     folder.invoke()
@@ -80,7 +80,7 @@ class CameraUnpackGUI(unittest.TestCase):
                 with (patch.object(tk,'Tk',return_value=gui), patch.object(gui,'mainloop',exercise),
                       patch.object(consumer_app,'holder_home',return_value=home/'Holder'),
                       patch.object(consumer,'build_sd',build), patch.object(export,'export_to_cache',read),
-                      patch.object(export,'discover',return_value=('EXAMPLE123456','v0.8.827')),
+                      patch.object(export,'discover',return_value=('EXAMPLE123456','v1.2.36')),
                       patch('tkinter.messagebox.askokcancel',return_value=True),
                       patch('tkinter.filedialog.askdirectory',return_value=str(home)),
                       patch.object(sys,'argv',['OpenX6'])):

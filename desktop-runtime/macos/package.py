@@ -25,7 +25,13 @@ def bundle_tools(resources):
     def macho(source, dest=None):
         source=Path(source).resolve()
         if source in visited:
-            return visited[source]
+            cached=visited[source]
+            # LLVM tools can be multiple names for the same executable. Preserve
+            # the requested argv[0] entry (objcopy vs strip), not only its bytes.
+            if dest is not None and dest != cached:
+                dest.symlink_to(os.path.relpath(cached,dest.parent))
+                return dest
+            return cached
         if dest is None:
             # Two LLVM versions in this toolchain have the same install name.
             tag=hashlib.sha256(source.read_bytes()).hexdigest()[:12]
@@ -34,9 +40,11 @@ def bundle_tools(resources):
         shutil.copy2(source,dest)
         dest.chmod(0o755)
         changes=[]
+        imports=set()
         for row in output('otool','-L',str(source)).splitlines()[1:]:
             path=row.strip().partition(' (compatibility')[0]
-            if path.startswith(('/usr/lib/','/System/')) or not path: continue
+            if path.startswith(('/usr/lib/','/System/')) or not path or path.endswith(':') or path in imports: continue
+            imports.add(path)
             if path.startswith('@rpath/'):
                 path_on_disk=source.parent/path[7:]
                 if not path_on_disk.exists(): path_on_disk=source.parent.parent/'lib'/path[7:]
@@ -53,6 +61,8 @@ def bundle_tools(resources):
     cc=compiler_tools()
     crypto=Path('/opt/homebrew/opt/openssl@3')
     for name,source in {'clang':cc['clang'],'llvm-strip':Path(cc['clang']).with_name('llvm-strip'),
+                        'llvm-objcopy':Path(cc['clang']).with_name('llvm-objcopy'),
+                        'kernel-lld':os.environ['OPENX6_KERNEL_LLD'],
                         'lld':cc['lld'],'zig':cc['zig'],'openssl':crypto/'bin/openssl',
                         **{n:Path('/opt/homebrew/opt/e2fsprogs/sbin')/n for n in ('e2fsck','debugfs')}}.items():
         macho(source,bin/name)
@@ -63,6 +73,7 @@ def bundle_tools(resources):
     for name in ('src','lib','pkg','bin'): shutil.copytree(goroot/name,tools/'go'/name)
     for name in ('VERSION','go.env'): shutil.copyfile(goroot/name,tools/'go'/name)
     notices=tools/'notices'; notices.mkdir()
+    shutil.copyfile(Path(os.environ['OPENX6_KERNEL_LLD']).resolve().parents[1]/'NOTICE',notices/'kernel-llvm-NOTICE')
     for package in ('go','llvm','llvm@22','zig','lld@22','openssl@3','e2fsprogs','gettext','zstd','xz','z3'):
         directory=Path('/opt/homebrew/opt')/package
         for f in directory.glob('*'):

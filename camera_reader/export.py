@@ -201,32 +201,33 @@ def export_to_cache(firmware, parent, serial, progress, cancel=None, byte_progre
     cancel = cancel or threading.Event()
     if target.exists(): return verify_modules(target)
     require(shutil.disk_usage(parent).free > 2*1024**3,'Camera export needs 2 GiB of free space.')
-    with regular(firmware) as source, contextlib.closing(transport.Session()) as session:
+    with regular(firmware) as source:
         report, _, _ = inspect_stream(source)
-        identity = session.identity()
-        version = identity[1].lower().removeprefix('v')
-        require(identity[0] == serial and version in UPDATERS,
-                'On-camera export requires an authorized stock 0.8.825 or 0.8.827 X6.')
-        client = 'x6-owner-'+secrets.token_hex(12)
-        if not session.authorized(client):
-            session.query(0x56)
-            progress('Tap Allow on your X6 / 请在相机上点允许')
-            deadline = time.monotonic()+60
-            while not session.authorized(client):
-                if cancel.wait(.5): raise InterruptedError('Export canceled')
-                if time.monotonic()>deadline: raise TimeoutError('Camera authorization timed out.')
-        require(session.identity()==identity, 'Connected camera changed.')
-        pin = transport.execute(session,'sha256sum /usr/bin/ins_otad').split()
-        check_updater(version, pin[0].decode('ascii') if pin else '')
-        from .power import prepare
-        prepare(session, transport.execute, progress, cancel)
-        with tempfile.TemporaryDirectory(dir=parent, prefix='.x6-export-') as scratch:
-            stage = Path(scratch)/'modules'
-            stage.mkdir(mode=0o700)
-            progress('Unpacking on camera / 正在机内解包，请保持相机开机和 Wi-Fi 连接')
-            receive(session,source,report['bytes'],stage,progress,cancel,version,byte_progress)
-            verify_modules(stage)
-            if cancel.is_set(): raise InterruptedError('Export canceled / 已取消导出')
-            if target.exists(): return verify_modules(target)
-            stage.rename(target)
-    return target
+        with contextlib.closing(transport.Session()) as session:
+            identity = session.identity()
+            version = identity[1].lower().removeprefix('v')
+            require(identity[0] == serial and version in UPDATERS,
+                    'On-camera export requires an authorized X6 running stock 0.8.825 / 0.8.827 or OpenX6 1.2.36.')
+            client = 'x6-owner-'+secrets.token_hex(12)
+            if not session.authorized(client):
+                session.query(0x56)
+                progress('Tap Allow on your X6 / 请在相机上点允许')
+                deadline = time.monotonic()+60
+                while not session.authorized(client):
+                    if cancel.wait(.5): raise InterruptedError('Export canceled')
+                    if time.monotonic()>deadline: raise TimeoutError('Camera authorization timed out.')
+            require(session.identity()==identity, 'Connected camera changed.')
+            pin = transport.execute(session,'sha256sum /usr/bin/ins_otad').split()
+            check_updater(version, pin[0].decode('ascii') if pin else '')
+            from .power import prepare
+            prepare(session, transport.execute, progress, cancel)
+            with tempfile.TemporaryDirectory(dir=parent, prefix='.x6-export-') as scratch:
+                stage = Path(scratch)/'modules'
+                stage.mkdir(mode=0o700)
+                progress('Unpacking on camera / 正在机内解包，请保持相机开机和 Wi-Fi 连接')
+                receive(session,source,report['bytes'],stage,progress,cancel,version,byte_progress)
+                verify_modules(stage)
+                if cancel.is_set(): raise InterruptedError('Export canceled / 已取消导出')
+                if target.exists(): return verify_modules(target)
+                stage.rename(target)
+        return target

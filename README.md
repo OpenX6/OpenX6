@@ -4,7 +4,7 @@ Open-source mods for the Insta360 X6
 
 > **You can install OpenX6 for the first time only on an X6 currently running stock 0.8.825 or 0.8.827.** Keep the camera on its early firmware until you install OpenX6. Use the official 1.2.36 download only as a build input on your computer. **Do not copy the official Insta360 firmware package to the SD card.**
 >
-> For a new camera, follow the [official X6 activation instructions](https://onlinemanual.insta360.com/x6/en-us/camera/first-use/download-activation). If the app requires a firmware update to activate, stop before accepting the update if you want to keep first-install compatibility.
+> For a new camera, follow the [official X6 activation instructions](https://onlinemanual.insta360.com/x6/en-us/camera/first-use/download-activation). If the app requires a firmware update to activate, stop before accepting the update if you want to keep first-install compatibility. You can also activate after installing OpenX6.
 >
 > **After installing OpenX6, do not install official firmware through the Insta360 app or from an SD card.** There is currently no known reliable way to reinstall OpenX6 after returning to stock firmware. Use a compatible OpenX6 SD package for future updates.
 >
@@ -14,30 +14,41 @@ Use OpenX6 Desktop to build and verify an SD update with the built-in features o
 
 [中文使用说明](README.zh.md) · [Module author guide](sdk/README.md)
 
-[![OpenX6 1.1 RAW Video recording formats](docs/images/openx6-launch.png)](docs/images/openx6-launch.png)
+[![OpenX6 1.2 RAW Video recording formats](docs/images/openx6-launch.png)](docs/images/openx6-launch.png)
 
 [![OpenX6 1.0 launch poster](docs/images/openx6-launch-1.0.png)](docs/images/openx6-launch-1.0.png)
 
-The [component source audit](release/component-review.md) covers all 931 inputs. The checkout supplies 876 entries and generates 55 from the verified official image.
+Firmware components are reconstructed from reviewed source and verified official inputs. The signed build inventory is checked before assembly.
 
-## RAW Video in 1.1
+## RAW Video formats
 
-Connect a compatible external SSD, open **360 → RAW Video**, and tap the frame-rate control. Choose **30 Single Lens** for 7680 × 7680 lossless RAW10 at 30 fps. Switch between front and back with the lens button before recording. For both lenses, select **30, 50 or 60 fps**. Each lens records 3840 × 3840 with compression specific to its frame rate.
+Open **360 → RAW Video**, tap the specification control, then choose **Single Lens / Dual Lens**, **Resolution** and **Frame Rate**. For single-lens recording, use the viewfinder's lens button to select front or back before recording.
 
-Both lenses deliver 14-bit Bayer samples (0–16,383). The frame rate determines how finely the file preserves those values.
+| Lenses | Menu choice / view | Pixels per eye | fps | Bayer input | Compression |
+| --- | --- | ---: | ---: | --- | --- |
+| Single (front / back) | 8K · Full FOV | 7680 × 7680 | 30 | 10-bit | Lossless |
+| Dual | 12K 6000 · Full FOV | 6000 × 6000 | 30 | 10-bit | Near-lossless · ±1 |
+| Dual | 12K 5760 · Full FOV | 5760 × 5760 | 30 | 10-bit | Near-lossless · ±1 |
+| Dual | 11K Crop · Center crop | 5504 × 5504 | 30 | 10-bit | Near-lossless · ±1 |
+| Dual | 10K Crop · Center crop | 5120 × 5120 | 30 | 10-bit | Near-lossless · ±1 |
+| Dual | 8K · Full FOV | 3840 × 3840 | 30 | 14-bit | Lossless |
+| Dual | 8K · Full FOV | 3840 × 3840 | 50 | 14-bit | Lossy · up to ±64 |
+| Dual | 8K · Full FOV | 3840 × 3840 | 60 | 14-bit | Lossy · up to ±256 |
+| Dual | 8K Crop · Center crop | 3840 × 3840 | 50 / 60 | 10-bit | Near-lossless · ±1 |
 
-| Lenses recorded | Per-lens format | Compression and precision | Estimated total sustained write |
-| --- | --- | --- | ---: |
-| One (front or back) | 7680 × 7680 · 30 fps | 10-bit Bayer input, lossless at every code value. | 870 MB/s |
-| Both | 3840 × 3840 · 30 fps | Lossless. All 16,384 possible input values decode exactly. | 731 MB/s |
-| Both | 3840 × 3840 · 50 fps | Lossy. Quantization steps range from 4 to 128 codes below 13,472. Maximum error is 64 codes. | 690 MB/s |
-| Both | 3840 × 3840 · 60 fps | Lossy. Steps range from 8 to 512 codes below 13,472. Maximum error is 256 codes. Smooth sky gradients can show banding. | 626 MB/s |
+Dimensions are per eye. Dual-lens modes record both lenses on one camera. Full FOV is approximately 200° per eye, varying with lens and mode; the 12K choices use on-sensor scaling. Crop modes use a tighter, pixel-to-pixel center region.
 
-At 50 and 60 fps, every input code from 13,472 to 16,383 is preserved exactly. Among the dual-lens modes, 30 fps retains the most detail in tone. The write figures are the camera’s initial estimates in decimal MB/s. Actual throughput varies with the scene, so allow headroom when choosing a drive.
+**Compression.** Full-view 8K receives 14-bit Bayer: 30 fps is lossless, while 50/60 fps use lossy compression with highlight protection. Smooth gradients can show banding. The 10-bit near-lossless modes preserve shadows and highlights with at most one code of compression error. The 12K Full modes also black out the outer rim around each calibrated lens center to reduce data size.
 
-Copy the **whole take folder** for editing. The `.x6b` contains Bayer frames. Audio, exposure, timing, motion and calibration are stored alongside it. Single-lens 8K takes require a desktop decoder with **X6S8B02** support. Detailed or noisy scenes can exceed a drive’s sustained write speed and drop frames.
+**Small-pixel readout limitations.** Single-lens 8K, 12K 6000 / 5760, 11K Crop, 10K Crop and 8K Crop use small-pixel readout. Compared with the pixel-binned, full-view dual-lens 8K modes, expect more noise, especially in low light. Their 10-bit Bayer input also provides less tonal precision than the 14-bit input of the binned modes, leaving less latitude for heavy grading.
 
-Convert recordings with the source-only [X6B → CinemaDNG tool](tools/x6b_to_cdng/README.md). It supports the RAW formats released in 1.1 and copies audio and metadata alongside the DNG sequences.
+**Storage.** An external SSD with at least **900 MB/s sustained write speed** is required. Detailed or noisy scenes, drive slowdowns and heat can still cause dropped frames. Choose 12K 5760 or 10K Crop for lower data rates than 12K 6000 or 11K Crop.
+
+**Live view during recording.** Single-lens 8K30, 12K 6000, 12K 5760, 11K Crop and 10K Crop stop the live preview while recording; compose your shot before pressing the shutter. Dual-lens full-view 8K at 30/50/60 fps and 8K Crop at 50/60 fps retain live preview.
+
+**Exposure.** The new Full/Crop modes hold their starting exposure during recording. Single-lens 8K supports Auto shutter and Auto ISO, but automatic adjustments can cause visible brightness steps. Set both manually when consistent exposure is important.
+
+Copy the **entire take folder**, including audio and metadata. Use a desktop decoder that supports the selected 1.2 RAW format. The bundled [X6B → CinemaDNG tool](tools/x6b_to_cdng/README.md) currently supports the original 1.1 formats. [Full 1.2 release notes](docs/releases/1.2.md)
 
 ## New recording modes
 
@@ -79,7 +90,7 @@ The Mac and Windows desktop tools build these capture modes from the official X6
 - **External SSD recording** for photos and video over 10 Gbps USB-C.
 - **20× faster intervals.** At 1/100 s, 65 Fast RAW shots on SSD had a median start-to-start interval of **0.556 s**. The comparison uses one **11.296 s** interval between two native captures on SSD, including a 3 s timer after the first capture finished.
 
-Camera Info displays `1.2.36 OpenX6 1.1`. **Stats Overlay** shows actual bitrate, encoder input-buffer return time, frame timestamp gaps and temperature. Tap the temperature row for sensor readings. Proxy recording and live preview can be switched off independently. The SD preparation panel reports verification and copy progress. Maintenance reinstalls replace the nine managed programs and preserve the camera’s enrolled Holder and settings.
+Camera Info displays `1.2.36 OpenX6 1.2`. **Stats Overlay** shows actual bitrate, encoder input-buffer return time, frame timestamp gaps and temperature. Tap the temperature row for sensor readings. Proxy recording and live preview can be switched off independently. The SD preparation panel reports verification and copy progress. Updates replace managed program files and preserve camera settings. Temporary packages are removed after use; see the [installation assistant](docs/installation-assistant.md) for recovery from older update services.
 
 **Choosing a recording bitrate.** Start with **Max**. It selects a preset for your recording mode and color profile, tuned for the highest bitrate that proved reasonably stable in testing. In **Stats Overlay**, **Return** is how long the encoder holds an input buffer. A sustained rise signals a backlog. **Gaps** counts missing frame intervals in the timestamps. Check both while recording, especially if you set **Custom** above Max. If Gaps keeps climbing in your scene, lower the bitrate.
 
@@ -140,11 +151,11 @@ To check the notarization as well, run `spctl --assess --type execute -vv ./Open
 ## Build an SD package on Apple Silicon
 
 1. Open the packaged **OpenX6.app** on your Mac. Allow **20 GiB** of free space on a local disk. Python, Tk, the cross-compilers and ext4 tools travel with the app. It uses macOS’s built-in OpenSSH.
-2. Select the [official 1.2.36 download](#supported-firmware-input) on your computer. Choose **Unpack on my X6** on stock **0.8.825 or 0.8.827**, or select a previously exported folder under **File → Choose saved module folder**.
+2. Select the [official 1.2.36 download](#supported-firmware-input) on your computer. Choose **Unpack on my X6** on stock **0.8.825 / 0.8.827** or an X6 already running **OpenX6 based on 1.2.36**, or select a previously exported folder under **File → Choose saved module folder**.
 3. Click **Build SD package** and choose an output folder on your computer. After verification, choose **Open output folder**, or use **Deploy to SD via Wi-Fi**. For Wi-Fi deployment, start with an SD card in the camera and no update files at the card root. Keep the X6 idle, connect to its hotspot, and confirm the serial suffix. OpenX6 transfers the signed build, reads it back on the camera and checks its digest before naming it `Insta360X6FW.bin`. Keep power connected. On stock 0.8.825 the tool also requests a scan of the card. Watch the camera for the update. If it stays idle and shows no update, restart normally with the card inserted. With USB power connected, the X6 may stop at the charging screen. Press Power briefly once to boot and scan the card. If an update is already in progress, let it finish. The local build stays in `OpenX6 SD Build/` under your chosen folder. **Do not copy the official Insta360 firmware package to the SD card.**
 4. Back up **~/Library/Application Support/OpenX6/Holder** privately. It is created on the first build. Restore it in the same location before rebuilding on another Mac. A previously modified camera with a different holder may reject this signed update. Restore the identity its current updater trusts. A locally generated identity also supplies the first-install access keys.
 
-Connect to your X6 hotspot, allow local network access and match the displayed serial suffix. Keep the camera awake and tap **Allow** on its screen if prompted. After camera approval, OpenX6 disables auto power-off and Wi-Fi auto-off and reads both preferences back before transferring any modules. The preferences stay in effect afterward. If disconnected, reconnect to the hotspot and retry. OpenX6 verifies and caches three modules. On the next launch, **Open cache folder** shows them in Finder at `~/Library/Application Support/OpenX6/Camera/X6-1.2.36-modules`. Future builds can reuse them with the original firmware while the camera is disconnected. Allow 2 GiB for the cache in addition to build space. On-camera unpack has been tested on a stock **0.8.825** X6. The **0.8.827** updater passed offline export tests. Export on a stock 0.8.827 camera still awaits verification.
+Connect to your X6 hotspot, allow local network access and match the displayed serial suffix. Keep the camera awake and tap **Allow** on its screen if prompted. After camera approval, OpenX6 disables auto power-off and Wi-Fi auto-off and reads both preferences back before transferring any modules. The preferences stay in effect afterward. If disconnected, reconnect to the hotspot and retry. OpenX6 verifies and caches three modules. On the next launch, **Open cache folder** shows them in Finder at `~/Library/Application Support/OpenX6/Camera/X6-1.2.36-modules`. Future builds can reuse them with the original firmware while the camera is disconnected. Allow 2 GiB for the cache in addition to build space. An X6 already running OpenX6 can also unpack the official 1.2.36 download. This works with an empty desktop cache, including after installing an OpenX6 SD package. The tool checks the installed updater and verifies all three exported modules before accepting them. On-camera unpack has been tested on a stock **0.8.825** X6. The **0.8.827** updater passed offline export tests. Export on a stock 0.8.827 camera still awaits verification.
 
 ## Build an SD package on Windows 11 x64
 
@@ -257,3 +268,5 @@ Builds with this feature load mods on normal boots. To request a troubleshooting
 With the camera on and out of USB File Transfer, insert the card, give the camera a few seconds to read it, then restart normally. The camera confirms acceptance by renaming the request to `OPENX6-BOOT.READY` with the same contents. A remaining `.TXT` file indicates an unconfirmed request. At the next ordinary restart after the protection boot, mods load again, even with the card still inserted.
 
 The hotspot root command service on port 23456 is available in LEVEL2. Before marking a new slot successful, the camera verifies root locally through maintenance SSH or the hotspot service. Either can pass on its own. If both fail, the slot stays unmarked. The updater must also be idle.
+
+See [Desktop installation assistant](docs/installation-assistant.md) for exporting with an installed OpenX6 camera, direct Wi-Fi deployment and post-boot Holder transfer. These operations require an available authorized root channel, not a previous Holder private key.

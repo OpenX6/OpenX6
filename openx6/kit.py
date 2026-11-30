@@ -23,4 +23,13 @@ def checked_inventory():
         require(digest(asset(recipes, name)) == checksum, 'Capture recipe changed: '+name)
     expected = inventory(definition, pin['profile_sha256'])
     require(len(expected) == pin['files'], 'Invalid component inventory')
+    verify_go_inventory(SOURCES, expected)
     return expected
+
+
+def verify_go_inventory(sources, expected):
+    """Catch unlisted dependencies before assembling an incomplete Go package."""
+    missing = sorted(p.relative_to(sources).as_posix()
+                     for p in (sources / 'src').rglob('*.go')
+                     if p.is_file() and p.relative_to(sources).as_posix() not in expected)
+    require(not missing, 'Go source missing from component inventory: ' + ', '.join(missing))

@@ -1,0 +1,3 @@
+obj-m += x6_query_snapshot.o
+ccflags-y += -Werror
+ccflags-y += -include $(src)/x6_build_asserts.h

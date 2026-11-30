@@ -43,10 +43,10 @@ func TestActualPeriod(t *testing.T) {
 }
 func TestThermalReadings(t *testing.T) {
 	h := parseCameraHeat([]byte(`{"ret":"ok","data":{"battery_is_present":false,"battery_temperature_c":25,"dev_temperature":{"main_sensor_temperature_c":47,"secondary_camera_sensor_temp_c":0}}}`))
-	if h != (cameraHeat{"47", "--", "--"}) {
+	if h != (cameraHeat{"47", "--", "--", "--"}) {
 		t.Fatal(h)
 	}
-	if got := heatText("Gaps 2\nSoC 45 C", true, h); got != "Gaps 2\nSoC 45 C\nS1 47  S2 --  Batt -- C" {
+	if got := heatText("Gaps 2\nSoC 45 C", true, h); got != "Gaps 2\nSoC 45 C  CH -- C\nS1 47  S2 --  Batt -- C" {
 		t.Fatal(got)
 	}
 	if heatText("Stats unavailable", true, h) != "Stats unavailable" {

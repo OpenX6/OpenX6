@@ -7,6 +7,7 @@ import shutil
 import subprocess
 import tempfile
 import zipfile
+from contextlib import contextmanager
 from pathlib import Path
 
 from sdk import module_plan
@@ -41,6 +42,30 @@ def verify_maintenance_pins(read):
 
 ROOT = Path(__file__).resolve().parents[1]
 STOCK_MEDIA = 'b41f38a7a4886a4f32cebdd517dddca9e62d214b18ad41b40cae9a916d97324b'
+
+
+@contextmanager
+def build_workspace(parent):
+    """Keep bounded failure diagnostics, without retaining firmware or keys."""
+    with tempfile.TemporaryDirectory(prefix='.openx6-build-', dir=parent) as tmp:
+        workspace = Path(tmp)
+        try:
+            yield workspace
+        except Exception as exc:
+            try:
+                diagnostics = Path(tempfile.mkdtemp(prefix='OpenX6-build-failed-', dir=parent))
+                for name in ('component-build.log', 'mod-runtime-tests.log',
+                             'installer/tests.log', 'installer/compile.log',
+                             'audit/fsck-final.log', 'audit/fsck-repair.log'):
+                    source = workspace / name
+                    if source.is_file() and not source.is_symlink():
+                        with source.open('rb') as stream:
+                            stream.seek(max(0, source.stat().st_size - (1 << 20)))
+                            (diagnostics / name.replace('/', '-')).write_bytes(stream.read(1 << 20))
+                (diagnostics / 'error.txt').write_text(str(exc) + '\n')
+            except OSError:
+                raise exc
+            raise RuntimeError(f'{exc}\nBuild diagnostics: {diagnostics}') from exc
 
 
 def outside_repo(path):
@@ -95,7 +120,7 @@ def build(firmware, material, manifests, dest, *, holder=None, progress=print, s
     tool('debugfs')
     tool('e2fsck')
     require(Path(material).is_dir(), 'Select the three-module folder exported by your X6.')
-    with tempfile.TemporaryDirectory(prefix='.openx6-build-',dir=dest.parent) as tmp:
+    with build_workspace(dest.parent) as tmp:
         out=Path(tmp)
         if holder:
             tools=compiler_tools()

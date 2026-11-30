@@ -36,6 +36,12 @@ def members(bundle, manifest):
         if (path.is_absolute() or path.as_posix() != name or '..' in path.parts
                 or any(c in name for c in '\\:\x00') or name.casefold() in seen):
             raise ValueError('Invalid or duplicate package path: ' + name)
+        reserved = {'CON', 'PRN', 'AUX', 'NUL',
+                    *(f'COM{i}' for i in range(1, 10)),
+                    *(f'LPT{i}' for i in range(1, 10))}
+        if any(part.split('.')[0].upper() in reserved or part.endswith((' ', '.'))
+               for part in path.parts):
+            raise ValueError('Windows-incompatible package path: ' + name)
         if name == "desktop-release.json":
             continue  # Always generate the identity from the selected release channel.
         source = bundle.joinpath(*path.parts)
@@ -45,7 +51,13 @@ def members(bundle, manifest):
         files[name] = source
         seen.add(name.casefold())
     required = {'OpenX6.Desktop.exe','Native/build_native.py','Native/identity.py','Native/go-windows.zip',
-                'Native/system.hdiff','Native/plan.json','Native/hpatchz.exe','Reader/Python/python.exe'}
+                'Native/system.hdiff','Native/plan.json','Native/hpatchz.exe','Reader/Python/python.exe',
+                'Reader/install_firmware.py','Reader/deploy_sd.py',
+                'Reader/camera_reader/native_updater.py','Reader/camera_reader/assistant_transport.py','Reader/camera_reader/holder_transfer.py',
+                'Reader/camera_reader/worker/assistant.py','Reader/camera_reader/worker/handoff',
+                'Reader/camera_reader/worker/caller.so','Reader/camera_reader/worker/fusein',
+                'Reader/camera_reader/worker/holder_transfer.py','Reader/camera_reader/worker/holder_finish.py',
+                'Reader/camera_reader/worker/install_spool.py'}
     if not required <= files.keys():
         raise ValueError('Native runtime incomplete: ' + ', '.join(sorted(required-files.keys())))
     return files
@@ -77,7 +89,9 @@ def main():
             shutil.copyfile(source, project/source.name)
         updater = gopath/'src/openx6.local/desktop/update'
         updater.mkdir(parents=True)
-        shutil.copyfile(UPDATE/'update.go', updater/'update.go')
+        for source in UPDATE.glob('*.go'):
+            if not source.name.endswith('_test.go'):
+                shutil.copyfile(source, updater/source.name)
         flags = stamp(work)
         files['desktop-release.json'] = work/'desktop-release.json'
         hashes = {}
@@ -102,7 +116,8 @@ def main():
             hashes[exe.name] = sha256(f)
         files[exe.name] = exe
         archive = work/'candidate.zip'
-        with zipfile.ZipFile(archive, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=5) as z:
+        # Source snapshots may carry reproducible epoch timestamps; clamp only ZIP metadata.
+        with zipfile.ZipFile(archive, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=5, strict_timestamps=False) as z:
             for name, file in sorted(files.items()):
                 z.write(file, name)
         with zipfile.ZipFile(archive) as z:

@@ -71,10 +71,10 @@ class FinalizeTests(unittest.TestCase):
         for p in reversed(self.patches):p.stop()
         os.chdir(self.oldcwd);self.tmp.cleanup()
     def paired(self):
-        (self.folder/'capture.x6b').write_bytes(b'0123456789abcdef')
+        (self.folder/'capture.x6b').write_bytes(b'\0'*8192)
         (self.folder/'exposure.part').write_text('10,1000,1001\n11,1002,1003\n12,1004,1005\n')
         data=self.run/'card-data';data.mkdir()
-        (data/'bench.log').write_text('disk,10,0,8,0,1\ndisk,12,8,8,1,2\nflushed,2,16,3\n')
+        (data/'bench.log').write_text('disk,10,0,4096,0,1\ndisk,12,4096,4096,1,2\nflushed,2,8192,3\n')
         (data/'window').write_text('[10,12,3,null]')
         status.save_stop_reason(self.run,'shutter')
     def seal_pair(self):
@@ -115,12 +115,12 @@ class FinalizeTests(unittest.TestCase):
     def test_bad_flush_cannot_be_marked_complete(self):
         with meta.recording(self.folder,30,audio=True):self.paired()
         (self.folder/'capture.x6b').write_bytes(b'truncated')
-        with self.assertRaisesRegex(ValueError,'flush receipt'):self.seal_pair()
+        with self.assertRaisesRegex(ValueError,'flush or file'):self.seal_pair()
         self.assertFalse((self.folder/'seal.json').exists())
         self.assertEqual(json.loads((self.folder/'recording-status.json').read_text())['raw_status'],'unsealed')
     def test_duplicate_flush_rejected(self):
         with meta.recording(self.folder,30,audio=True):self.paired()
-        p=self.run/'card-data/bench.log';p.write_text(p.read_text()+'flushed,2,16,4\n')
+        p=self.run/'card-data/bench.log';p.write_text(p.read_text()+'flushed,2,8192,4\n')
         with self.assertRaises(ValueError):self.seal_pair()
         self.assertFalse((self.folder/'seal.json').exists())
     def test_no_frames_rejected(self):
@@ -195,10 +195,10 @@ class FinalizeTests(unittest.TestCase):
                 self.log=kw['stdout'];self.log.write(b'ready\n');self.log.flush();self.stdin=io.BytesIO();self.result=None
             def poll(self):return self.result
             def wait(self,timeout=None):
-                self.log.write(b'disk,10,0,8,0,1\ndisk,12,8,8,1,2\nflushed,2,16,3\n');self.result=0;return 0
+                self.log.write(b'disk,10,0,4096,0,1\ndisk,12,4096,4096,1,2\nflushed,2,8192,3\n');self.result=0;return 0
             def kill(self):self.result=-9
         def feed(pipe,writer,run,card,durations):
-            (outer.folder/'capture.x6b').write_bytes(b'0123456789abcdef')
+            (outer.folder/'capture.x6b').write_bytes(b'\0'*8192)
             for req in (10,11,12):durations.write(f'{req},1000,1001\n')
             status.save_stop_reason(run,'frame-timeout')
             return 10,12,3,33366667
@@ -219,7 +219,7 @@ class FinalizeTests(unittest.TestCase):
         (self.folder/'.writer.log').write_text('preserve diagnosis')
         tree=ast.parse((ROOT/'controller.py').read_text())
         fn=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name=='saved_notice')
-        ns=dict(Path=Path,json=json)
+        ns=dict(Path=Path,json=json,PROFILES={44:None,45:None,46:None,42:None,43:None})
         exec(compile(ast.Module(body=[fn],type_ignores=[]),'production-saved-notice','exec'),ns)
         msg=ns['saved_notice'](self.run,Mock(),30)
         self.assertIn('X6B saved',msg);self.assertIn('audio error',msg)
@@ -251,13 +251,17 @@ class IntegrationTests(unittest.TestCase):
     def test_all_profiles_ship_same_status_and_guarded_callbacks(self):
         contents=[]
         for rate in (30,50,60,31,32):
-            p=ROOT/str(rate);contents.append((p/'take_status.py').read_bytes())
+            p=ROOT/str(rate)
+            status_tree=ast.parse((p/'take_status.py').read_text())
+            # Paired journals now have a streaming implementation; single-eye
+            # sealing and shared optional-stream error handling remain identical.
+            contents.append(tuple(ast.dump(n) for n in status_tree.body if isinstance(n,ast.FunctionDef) and n.name!='finalize_paired'))
             tree=ast.parse((p/'deferred_meta.py').read_text())
             calls=[ast.unparse(n) for n in ast.walk(tree) if isinstance(n,ast.Call)]
             self.assertIn('cleanup.callback(finish_audio, folder, microphone)',calls)
             self.assertTrue(any(x.startswith('capture_status(folder,') for x in calls))
             source=(p/('trial.py' if rate in (30,50,60) else 'single.py')).read_text()
-            self.assertIn('finalize_paired(dest, p, '+str(rate)+')' if rate in (30,50,60) else 'finalize_single(folder, RUN, EYE)',source)
+            self.assertIn('finalize_paired(dest, p, '+str(rate)+', following, frame_index)' if rate in (30,50,60) else 'finalize_single(folder, RUN, EYE, frame_index)',source)
             self.assertNotIn("info['sample_frames']>0",source)
         self.assertEqual(len(set(contents)),1)
     def test_album_accepts_diagnostics_and_partial_audio_but_rejects_unknown(self):

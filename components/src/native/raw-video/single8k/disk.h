@@ -32,6 +32,7 @@ static uint32_t raw_crc(const uint8_t *p,size_t n){
  return ~c;
 }
 static void *write_loop(void *unused){
+ uint64_t file_offset=0;const int index_eye=getenv("EYE")[0]=='1';
  for(;;){
   pthread_mutex_lock(&lock);
   while(cons==prod && !stopped)pthread_cond_wait(&wake,&lock);
@@ -55,6 +56,12 @@ static void *write_loop(void *unused){
   uint64_t done=now();
   struct Record *r=s->header;
   fprintf(bench,"disk,%u,0,%zu,%llu,%llu\n",r->hardware > UINT32_MAX ? r->request : (unsigned)r->hardware,total,(unsigned long long)a,(unsigned long long)done);
+  /* Keep frames.csv, exposure.csv and mandatory disk receipt unchanged. */
+  fprintf(bench,index_eye?"frame_index,%u,%llu,%zu,2,,%llu,,%llu\n":
+                         "frame_index,%u,%llu,%zu,1,%llu,,%llu,\n",
+          r->request,(unsigned long long)file_offset,total,
+          (unsigned long long)r->exposure,(unsigned long long)r->hardware);
+  file_offset+=total;
   fprintf(exp_csv,getenv("EYE")[0]=='1'?"%u,,%llu\n":"%u,%llu,\n",r->request,(unsigned long long)r->duration);
   fprintf(timing,"%u,%llu,%llu,%llu\n",r->request,(unsigned long long)r->hardware,(unsigned long long)r->exposure,(unsigned long long)r->duration);
   if(cons%8==0) fflush(bench);

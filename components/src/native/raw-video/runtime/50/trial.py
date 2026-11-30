@@ -101,7 +101,9 @@ try:
   (d/'bench.log').symlink_to(dest/'.writer.log')
   (p/'destination').write_text(str(dest))
   from deferred_meta import recording
-  with recording(dest,50,audio=True), (d/'bench.log').open('wb') as logfile:
+  from paired_journal import FollowingJournal
+  from frame_index import IndexCapture
+  with IndexCapture(dest, d/'bench.log', 3) as frame_index, FollowingJournal(d/'bench.log') as following, recording(dest,50,audio=True), (d/'bench.log').open('wb') as logfile:
    worker=sp.Popen([str(p/sys.argv[1]),pid,*([str(dest),device] if sys.argv[1]=='card' else [])],stdin=sp.PIPE,stdout=logfile,stderr=logfile,bufsize=0)
    try:
     for _ in range(150):
@@ -123,7 +125,8 @@ try:
    finally:
     if worker.poll() is None:worker.kill();worker.wait()
   from take_status import finalize_paired
-  finalize_paired(dest, p, 50)
+  try:finalize_paired(dest, p, 50, following, frame_index)
+  finally:frame_index.cancel()
   return period
  for binary in sys.argv[1].split(','):
   sys.argv[1]=binary

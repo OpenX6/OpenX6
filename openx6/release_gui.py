@@ -106,6 +106,7 @@ def consent_gui(gui, tools):
 
 def recover_base(fallback):
     """Reverse the fixed fallback hooks for the independent SDK readback."""
+    fallback=fallback.replace(b'1.2.36 OpenX6 1.2\0',b'1.2.36 OpenX6 1.1\0')
     recipe=json.loads((CAPTURE/'fallback-base.json').read_bytes())
     consent = recipe.get('stock_confirmation')
     if consent and sha(fallback) == consent['sha256']:

@@ -327,6 +327,9 @@ func inherit(root string, c Config, e Evidence, verifyOnly bool) error {
 		return fmt.Errorf("missing target seed")
 	}
 	mode := sourceMode(c, e.Source)
+	if c.NativeInstallV2 {
+		mode = "first-install" // data migration only, independent of installed firmware
+	}
 	layout, err := effectiveSource(root)
 	if err != nil {
 		return err

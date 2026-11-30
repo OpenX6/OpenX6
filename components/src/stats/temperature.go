@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-type cameraHeat struct{ Sensor1, Sensor2, Battery string }
+type cameraHeat struct{ Sensor1, Sensor2, Battery, CPUHotspot string }
 
 func socDegrees(value float64) string {
 	if value > -20 && value < 150 {
@@ -15,7 +15,7 @@ func socDegrees(value float64) string {
 	return "--"
 }
 
-func unknownHeat() cameraHeat { return cameraHeat{"--", "--", "--"} }
+func unknownHeat() cameraHeat { return cameraHeat{"--", "--", "--", "--"} }
 func degrees(v *float64, zeroInactive bool) string {
 	if v == nil || *v < -35 || *v > 125 || (zeroInactive && *v == 0) {
 		return "--"
@@ -55,7 +55,7 @@ func heatText(text string, expanded bool, heat cameraHeat) string {
 			lines[i] = l
 			break
 		}
-		lines[i] = l + "\nS1 " + heat.Sensor1 + "  S2 " + heat.Sensor2 + "  Batt " + heat.Battery + " C"
+		lines[i] = l + "  CH " + heat.CPUHotspot + " C\nS1 " + heat.Sensor1 + "  S2 " + heat.Sensor2 + "  Batt " + heat.Battery + " C"
 		break
 	}
 	return strings.Join(lines, "\n")

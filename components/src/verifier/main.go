@@ -393,7 +393,7 @@ func main() {
 	} else if stage != "entry" {
 		os.Exit(64)
 	}
-	code, e := verify(productionPolicy(), os.Args[2], v, stage == "version")
+	code, e := verifyInstallCopy(os.Args[2], v, stage == "version")
 	if e != nil {
 		fmt.Fprintln(os.Stderr, "owner update authorization denied:", e)
 	}

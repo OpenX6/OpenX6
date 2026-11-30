@@ -30,8 +30,9 @@ func recordingSource() (recordingProfile, bool) {
 }
 
 type heatReader struct {
-	readAt time.Time
-	heat   cameraHeat
+	readAt   time.Time
+	heat     cameraHeat
+	cpuPaths []string
 }
 
 func (h *heatReader) decorate(text string) string {
@@ -45,6 +46,10 @@ func (h *heatReader) decorate(text string) string {
 		b, _ := exec.CommandContext(ctx, "/usr/bin/ins_bll_cli", `{"cmd":"share_state","action":"get","type":"hald"}`).Output()
 		cancel()
 		h.heat = parseCameraHeat(b)
+		if h.cpuPaths == nil {
+			h.cpuPaths = cpuThermalPaths("/sys/class/thermal")
+		}
+		h.heat.CPUHotspot = readCPUHotspot(h.cpuPaths)
 		h.readAt = time.Now()
 	}
 	return heatText(text, true, h.heat)

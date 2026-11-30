@@ -28,6 +28,19 @@ def sealed_cover(folder,fps):
         if child.wait() or len(raw)!=3840*3840*2:raise ValueError('Incomplete preview frame')
     return frame_cover(raw,json.loads((HOME/'color-reference.json').read_text()))
 
+def take_cover(folder, fps, depth):
+    if depth != '10-bit Bayer':
+        return sealed_cover(folder, fps)
+    try:
+        cover = (folder/'cover.rgb').read_bytes()
+        if len(cover) == WIDTH*HEIGHT*3:
+            return cover
+    except FileNotFoundError:
+        pass
+    # fields() has verified the seal. Keep the take selectable; record() draws
+    # its existing RAW badge even when a thermal stop skipped the optional cover.
+    return bytes([36])*(WIDTH*HEIGHT*3)
+
 def record(path,kind,values,thumbnail,stamp,storage):
     key=item_key(storage,path,stamp)
     dest=CACHE/key
@@ -58,7 +71,7 @@ def scan(volume,label,root):
             try:
                 values=fields(folder,label)
                 fps=int(values[2].split()[0])
-                rows.append(record(folder,1,values,lambda:(folder/'cover.rgb').read_bytes() if values[3]=='10-bit Bayer' else sealed_cover(folder,fps),int(folder.stat().st_mtime),volume))
+                rows.append(record(folder,1,values,lambda:take_cover(folder,fps,values[3]),int(folder.stat().st_mtime),volume))
             except (KeyError,OSError,ValueError):continue
         for stamp,kind,path,count,gaps in entries(root):
             try:

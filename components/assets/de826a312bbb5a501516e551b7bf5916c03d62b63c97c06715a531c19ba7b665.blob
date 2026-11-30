@@ -1,0 +1,11 @@
+[Unit]
+Description=Prepare verified RAW recording power integration
+Wants=x6-boot-guard.service
+After=x6-boot-guard.service
+ConditionPathExists=/run/x6-boot/features-allowed
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/share/x5-raw-video/power_prepare.py
+RemainAfterExit=yes
+UMask=0077

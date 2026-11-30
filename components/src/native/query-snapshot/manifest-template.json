@@ -1,0 +1,9 @@
+{
+  "release": "6.1.128-android14-11-maybe-dirty-perf",
+  "files": {
+    "/proc/config.gz": "54df41c218e32bf5dadd984afb95d1222770e9b18ccd3b7c27bcc91e51bef11b",
+    "/sys/kernel/btf/vmlinux": "409638af5597106c2ed6d4185821c0098bee8186f82ac2dd717668df10274682",
+    "/lib/modules/6.1.128-android14-11-maybe-dirty-perf/qti_battery_charger.ko": "6b2626dd36e8b878cba36156ea9fe52332764d6c197ca49a1a049e4f776bbf1e"
+  },
+  "module": "3193c23333ca313c6cacb7b34ae34eddd256699adaf80f46a482f218605caf1c"
+}

@@ -1,0 +1,3 @@
+[Unit]
+Wants=x6-query-snapshot.service
+After=x6-query-snapshot.service
