@@ -1,6 +1,6 @@
 # Desktop 1.2: camera export and direct Wi-Fi installation
 
-Mac and Windows use the same camera-side export, staging, handoff and Holder-transfer code. Firmware display: `1.2.36 OpenX6 1.2`.
+Mac and Windows use the same camera-side export, installation and Holder-transfer code. Firmware display: `1.2.36 OpenX6 1.2`.
 
 ## Build using an OpenX6 camera
 
@@ -12,7 +12,7 @@ Choose **Install via Wi-Fi** after building. On an installed OpenX6 camera, this
 
 The helper requires root and checks the selected bytes, camera identity/boot, idle state and copy space. It does not gate a newly built package on the old version, updater fingerprint, Holder or coordinator journal. It uses the native updater from the selected current OpenX6 package; third-party plaintext packages without that component use the installed updater. It never kills a live busy updater. Native firmware integrity/model checks and recovery remain responsible for flashing.
 
-The new on-camera path uses an ordinary installation directory, on internal storage when sufficient or on SD otherwise, temporarily presented at the native package path. There is no loop-image staging, whole-card reader exclusion, or persistent coordinator phase to authorize another installation. A small receipt only records copies to clean up. The package-internal hook preserves settings/keys and replaces programs without an old-version or program-hash allowlist.
+Installation preserves camera settings and keys while replacing program files.
 
 Once the camera has switched from the recorded source slot to the target slot, rebooted, completed initialization and marked that new boot successful, the desktop replaces the five public Holder roles with those from this computer's verified build. The new public keys must exactly match the running target image and the local Holder profile. Previous public roles are retained in an on-camera transaction backup; settings, calibration and the camera's SSH host identity are retained. No previous Holder private key is used or requested. The user's private keys remain on their computer.
 
@@ -22,7 +22,7 @@ If Wi-Fi disconnects, reconnect and choose the same build again. A pending insta
 
 **File → Force deployment / Recovery** accepts a selected plaintext MWFI package without requiring an OpenX6 release identifier, Holder signature, filename convention or target display version. It uses the same fresh helper. Transfer integrity, platform compatibility and active-upgrade checks remain. Installing a separately selected third-party package does not automatically change its Holder or assume that it preserves root.
 
-This mode transfers the selected package byte for byte. It does not rewrite the installer, bypass its checks, archive target-specific installer records, or repair a rejection from recovery. Internal/SD staging uses available space, with the existing reserve, rather than interpreting target installation checks. A package's own failure remains its own failure; “force” refers only to bypassing the installed coordinator. In particular, this is not a promise that an old 1.1 installer accepts a current system. There is no automatic retry after an uncertain handoff.
+This mode transfers the selected package byte for byte. It does not rewrite the installer, bypass its checks, archive target-specific installer records, or repair a rejection from recovery. A package's own failure remains its own failure; “force” refers only to bypassing the installed coordinator. In particular, this is not a promise that an old 1.1 installer accepts a current system. There is no automatic retry after an uncertain handoff.
 
 ## Access boundary
 
@@ -34,7 +34,7 @@ Offline acceptance covers source regression tests, interrupted-transfer/Holder-c
 
 ## Consumed package cleanup
 
-When the updater is idle and stopped for a new attempt or boot cleanup, OpenX6 releases its staging bind and deletes the exact consumed `.openx6-consumed-<token>.bin` input and `.openx6-stage-<token>` copy recorded for this installation. Input deletion checks the digest and file identity; SD cleanup checks the card identity. No permanent hash-suffixed archive is made. Active native sessions, changed files, other cards, symlinks and a new visible firmware package are not deleted. Cleanup can retry after interruption and does not redispatch installation. Native session completion alone is not a claim that a third-party firmware installed successfully.
+OpenX6 automatically cleans up files used by a completed installation. It leaves user media and unrelated files untouched. Cleanup does not start another installation.
 
 This cleanup runs in the booted OpenX6 system. An arbitrary third-party firmware which removes OpenX6 cannot be assumed to run this service; its retained files may still need manual cleanup. Historical hash-suffixed archives are not swept indiscriminately.
 
