@@ -1,45 +1,28 @@
-# Desktop 1.2: camera export and direct Wi-Fi installation
+# Install and recover with OpenX6 Desktop 1.2
 
-Mac and Windows use the same camera-side export, installation and Holder-transfer code. Firmware display: `1.2.36 OpenX6 1.2`.
+[中文](installation-assistant.zh.md)
 
-## Build using an OpenX6 camera
+## Install a build from this computer
 
-Connect the computer to the camera hotspot, choose **Unpack on my X6**, and select the supported official source firmware. The exporter accepts stock 0.8.825/0.8.827 and an installed OpenX6 system with the supported native-updater ABI. It reads the actual updater fingerprint; a similar display label alone is insufficient. Extraction is isolated, and exported stock modules must match the expected hashes before building. This operation does not install firmware.
+1. Connect the computer to the camera hotspot. Keep the camera idle, with an SD card inserted and stable power connected. Tap **Allow** on the camera if prompted.
+2. Build your package, then choose **Install via Wi-Fi**. Confirm that the displayed serial suffix belongs to your camera.
+3. Keep power and the card connected while the tool transfers the package and the camera installs it and restarts. If the camera stops at the charging screen, press Power briefly to start it.
+4. Reconnect to the same camera hotspot if needed. Let the tool finish confirming the installation. If confirmation was interrupted, select the same build again to continue.
 
-## Install the build from this computer
+This route also works when an older OpenX6 card-update service is not working. It requires working root access and the camera's connection approval; a Wi-Fi connection alone cannot install OpenX6 on unsupported stock firmware.
 
-Choose **Install via Wi-Fi** after building. On an installed OpenX6 camera, this release sends its own fresh installation helper. It does not request a scan from, or execute, the installed SD coordinator. Old coordinator defects therefore do not control this handoff.
+Installing your own build through this route changes the camera to your desktop Holder (your owner identity) after startup is confirmed. It preserves shooting settings and lens calibration. You do not need the previous owner's private key. Keep your own Holder backup private.
 
-The helper requires root and checks the selected bytes, camera identity/boot, idle state and copy space. It does not gate a newly built package on the old version, updater fingerprint, Holder or coordinator journal. It uses the native updater from the selected current OpenX6 package; third-party plaintext packages without that component use the installed updater. It never kills a live busy updater. Native firmware integrity/model checks and recovery remain responsible for flashing.
+## Install a separately selected package
 
-Installation preserves camera settings and keys while replacing program files.
+Choose **File → Force deployment / Recovery** and select a plaintext firmware package.
 
-Once the camera has switched from the recorded source slot to the target slot, rebooted, completed initialization and marked that new boot successful, the desktop replaces the five public Holder roles with those from this computer's verified build. The new public keys must exactly match the running target image and the local Holder profile. Previous public roles are retained in an on-camera transaction backup; settings, calibration and the camera's SSH host identity are retained. No previous Holder private key is used or requested. The user's private keys remain on their computer.
+This sends the original package without changing it. It bypasses the old OpenX6 update service, but the selected package can still refuse installation through its own checks. It does not automatically transfer Holder ownership, and a third-party package may remove OpenX6 or root access.
 
-If Wi-Fi disconnects, reconnect and choose the same build again. A pending installation resumes boot/Holder confirmation instead of sending or flashing the package again. A new explicitly selected build archives an unrelated or malformed local pending receipt and starts a fresh attempt, subject to the actual updater being idle. Resuming the same build still validates its Holder identity. A successful transfer is not reported as a confirmed successful boot. A reboot back into the source slot, including a same-version recovery failure, is not accepted as installation success and cannot authorize a Holder change.
+If the connection drops after installation has been handed to the camera, let the camera finish and reconnect to check its state. Do not start another installation while one is running. If it fails, keep the error message and installation log for diagnosis.
 
-## Force deployment / Recovery
+## Official firmware
 
-**File → Force deployment / Recovery** accepts a selected plaintext MWFI package without requiring an OpenX6 release identifier, Holder signature, filename convention or target display version. It uses the same fresh helper. Transfer integrity, platform compatibility and active-upgrade checks remain. Installing a separately selected third-party package does not automatically change its Holder or assume that it preserves root.
+The desktop installation assistant does not accept encrypted official firmware. Installing official firmware through the SD card or mobile app requires **two confirmations on the camera**. Choose **Cancel** to keep OpenX6; confirming both allows the official installation to proceed and removes OpenX6 and root.
 
-This mode transfers the selected package byte for byte. It does not rewrite the installer, bypass its checks, archive target-specific installer records, or repair a rejection from recovery. A package's own failure remains its own failure; “force” refers only to bypassing the installed coordinator. In particular, this is not a promise that an old 1.1 installer accepts a current system. There is no automatic retry after an uncertain handoff.
-
-## Access boundary
-
-These operations require an available, authorized root transport. The desktop currently uses the existing camera Wi-Fi command entry with the camera's normal connection approval. It does not include a developer private key. If that command entry is disabled on a camera, connecting to its hotspot alone is insufficient; an authorized maintenance transport is still required.
-
-## Validation status
-
-Offline acceptance covers source regression tests, interrupted-transfer/Holder-commit fault injection, ARM64 helper compilation, generated-image checks and desktop packaging. Windows worker replay on a Mac substitutes host executables and a test credential store; it is not Windows native acceptance. Offline results do not establish a successful real-camera upgrade.
-
-## Consumed package cleanup
-
-OpenX6 automatically cleans up files used by a completed installation. It leaves user media and unrelated files untouched. Cleanup does not start another installation.
-
-This cleanup runs in the booted OpenX6 system. An arbitrary third-party firmware which removes OpenX6 cannot be assumed to run this service; its retained files may still need manual cleanup. Historical hash-suffixed archives are not swept indiscriminately.
-
-## Factory encrypted firmware: two confirmations remain
-
-SD factory encrypted c9 MWFI inputs still show both on-camera warning pages before copying/handoff. Cancellation or timeout stops the request; an unchanged cancelled card file does not repeatedly prompt. The phone App upload endpoint also requires both on-camera answers before accepting its body. A new random challenge is used for each screen. Confirming both permits the native upload/install path; the native updater still authenticates the factory package. Plain OpenX6 and third-party packages do not acquire this factory-warning requirement. The desktop plaintext installation assistant rejects encrypted packages instead of bypassing these warnings.
-
-This redesigned path is an offline candidate until device acceptance. Cross-version root transport availability and the device's native upgrade execution have not been newly demonstrated by host tests.
+For first installation requirements and build instructions, see the [README](../README.md).

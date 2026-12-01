@@ -18,8 +18,6 @@ Use OpenX6 Desktop to build and verify an SD update with the built-in features o
 
 [![OpenX6 1.0 launch poster](docs/images/openx6-launch-1.0.png)](docs/images/openx6-launch-1.0.png)
 
-Firmware components are reconstructed from reviewed source and verified official inputs. The signed build inventory is checked before assembly.
-
 ## RAW Video formats
 
 Open **360 → RAW Video**, tap the specification control, then choose **Single Lens / Dual Lens**, **Resolution** and **Frame Rate**. For single-lens recording, use the viewfinder's lens button to select front or back before recording.
@@ -79,7 +77,7 @@ Standard modes use the full sensor width. Crop modes use pixel-to-pixel readout 
 
 Crop modes and single-lens modes above 4K use the sensor’s small pixels. Expect more visible noise, especially in shadows or low light.
 
-Single-lens FreeFrame records **up to 7680 × 7680 at 30 fps in 10-bit iLog**. Enable **Disable Video Proxy** for this mode. The full-rate proxy exhausted the capture buffers in a camera test. [Bitrate targets and mode limits](RELEASE_NOTES.md#higher-video-bitrates)
+Single-lens FreeFrame records **up to 7680 × 7680 at 30 fps in 10-bit iLog**. Enable **Disable Video Proxy** for this mode. [Bitrate targets and mode limits](RELEASE_NOTES.md#higher-video-bitrates)
 
 The Mac and Windows desktop tools build these capture modes from the official X6 1.2.36 package.
 
@@ -107,7 +105,7 @@ After installing this update, the camera asks you to confirm twice before handin
 **Fisheye preview, showing what the sensor captured natively.** The lower-left view menu offers Native, Linear and Fisheye in regular panoramic video. FreeFrame shows the selected lens. In regular panoramic video, you can switch between the front and rear lenses to frame each view. Fisheye framing follows the selected mode when recording starts or stops. In Flat and FreeFrame, **Disable Flat Mode Mirror** changes only the front-lens preview. The recorded video keeps its original orientation.
 
 
-The legacy command service listens on the camera hotspot. A client on that hotspot can submit shell commands as root. The supplied client checks the camera identity, serial and connection authorization. The module exporter retains its separate factory-version check. [Wi-Fi command client](sdk/wifi-command/README.en.md)
+The legacy command service listens on the camera hotspot. A client on that hotspot can submit shell commands as root. The supplied client checks the camera identity, serial and connection authorization. [Wi-Fi command client](sdk/wifi-command/README.en.md)
 
 OpenX6 Desktop starts in English. Choose **Language → 简体中文** to switch to Chinese or choose **English** to switch back. The app remembers your choice on this computer.
 
@@ -150,12 +148,13 @@ To check the notarization as well, run `spctl --assess --type execute -vv ./Open
 
 ## Build an SD package on Apple Silicon
 
-1. Open the packaged **OpenX6.app** on your Mac. Allow **20 GiB** of free space on a local disk. Python, Tk, the cross-compilers and ext4 tools travel with the app. It uses macOS’s built-in OpenSSH.
+1. Open the packaged **OpenX6.app** on your Mac. Allow **20 GiB** of free space on a local disk. The required build tools are included.
 2. Select the [official 1.2.36 download](#supported-firmware-input) on your computer. Choose **Unpack on my X6** on stock **0.8.825 / 0.8.827** or an X6 already running **OpenX6 based on 1.2.36**, or select a previously exported folder under **File → Choose saved module folder**.
-3. Click **Build SD package** and choose an output folder on your computer. After verification, choose **Open output folder**, or use **Deploy to SD via Wi-Fi**. For Wi-Fi deployment, start with an SD card in the camera and no update files at the card root. Keep the X6 idle, connect to its hotspot, and confirm the serial suffix. OpenX6 transfers the signed build, reads it back on the camera and checks its digest before naming it `Insta360X6FW.bin`. Keep power connected. On stock 0.8.825 the tool also requests a scan of the card. Watch the camera for the update. If it stays idle and shows no update, restart normally with the card inserted. With USB power connected, the X6 may stop at the charging screen. Press Power briefly once to boot and scan the card. If an update is already in progress, let it finish. The local build stays in `OpenX6 SD Build/` under your chosen folder. **Do not copy the official Insta360 firmware package to the SD card.**
-4. Back up **~/Library/Application Support/OpenX6/Holder** privately. It is created on the first build. Restore it in the same location before rebuilding on another Mac. A previously modified camera with a different holder may reject this signed update. Restore the identity its current updater trusts. A locally generated identity also supplies the first-install access keys.
+3. Click **Build SD package** and choose an output folder. When it finishes, choose **Install via Wi-Fi** and follow the prompts. Insert an SD card with no update package at its root, connect the computer to the camera hotspot, and confirm the camera serial suffix. Keep the camera idle and powered, with the card inserted, until installation and restart finish. If it stops at the charging screen, press Power briefly to start it.
+4. For manual installation, choose **Open output folder** and copy only the generated `OpenX6 SD Build/Insta360X6FW.bin` to the SD card root. Safely eject the card and insert it into the camera. **Do not copy the official Insta360 firmware package to the card.**
+5. Back up **~/Library/Application Support/OpenX6/Holder** privately. This is the identity created for you on the first build. Restore it at the same location to keep that identity when changing Macs. If you use a new identity, a successful **Install via Wi-Fi** from your own build transfers the camera to it while retaining settings and calibration.
 
-Connect to your X6 hotspot, allow local network access and match the displayed serial suffix. Keep the camera awake and tap **Allow** on its screen if prompted. After camera approval, OpenX6 disables auto power-off and Wi-Fi auto-off and reads both preferences back before transferring any modules. The preferences stay in effect afterward. If disconnected, reconnect to the hotspot and retry. OpenX6 verifies and caches three modules. On the next launch, **Open cache folder** shows them in Finder at `~/Library/Application Support/OpenX6/Camera/X6-1.2.36-modules`. Future builds can reuse them with the original firmware while the camera is disconnected. Allow 2 GiB for the cache in addition to build space. An X6 already running OpenX6 can also unpack the official 1.2.36 download. This works with an empty desktop cache, including after installing an OpenX6 SD package. The tool checks the installed updater and verifies all three exported modules before accepting them. On-camera unpack has been tested on a stock **0.8.825** X6. The **0.8.827** updater passed offline export tests. Export on a stock 0.8.827 camera still awaits verification.
+Connect to the camera hotspot, allow local network access and tap **Allow** on the camera if prompted. During camera export, the tool turns off Auto Power Off and Auto Wi-Fi Off; these settings remain off afterward, so restore them if desired. Exported build materials are cached for future offline builds. Allow another 2 GiB for this cache; **Open cache folder** shows it in Finder. If export disconnects, reconnect to the hotspot and retry.
 
 ## Build an SD package on Windows 11 x64
 
@@ -165,11 +164,13 @@ This Windows release has no Authenticode publisher signature. Download the ZIP a
 Get-FileHash .\OpenX6-Windows11-x64-native.zip -Algorithm SHA256
 ```
 
-Extract the entire native Windows ZIP to a local folder and double-click **OpenX6.exe**. In the main window, choose the [official 1.2.36 download](#supported-firmware-input). Click **Unpack on my X6** or use **File → Choose saved module folder**. A previously cached module folder is selected automatically. Click **Build SD package**, then choose an output folder and follow progress in the window. Allow at least 20 GiB on the output drive. The archive includes the build environment and dependencies. After verification choose **Open output folder**, **Deploy to SD via Wi-Fi**, or close the window. Wi-Fi deployment keeps the local build, checks the camera serial suffix, and renames the SD file only after readback verification. Stock 0.8.825 also receives an immediate scan request. Leave power and the card connected. If copying manually, copy only the generated `OpenX6 SD Build/Insta360X6FW.bin` to the root of the SD card. **Do not copy the official Insta360 firmware package to the SD card.**
+Extract the entire Windows ZIP to a local folder and open **OpenX6.exe**. Select the [official 1.2.36 download](#supported-firmware-input), then choose **Unpack on my X6** or **File → Choose saved module folder**. Click **Build SD package**, choose an output folder with at least **20 GiB** free, and follow the progress. Build tools are included.
 
-<img src="docs/images/windows-build-en.png" width="630" alt="Verified local copy with buttons to open the output folder or deploy to SD via Wi-Fi">
+When the build finishes, choose **Install via Wi-Fi** and follow the prompts. Keep the camera idle and powered with an SD card inserted, and connect the computer to its hotspot. For manual installation, choose **Open output folder** and copy only `OpenX6 SD Build/Insta360X6FW.bin` to the SD card root. **Do not copy the official Insta360 firmware package to the card.**
 
-The default Windows cache is `%LOCALAPPDATA%\OpenX6\Camera\X6-1.2.36-modules`. Keep the three files together. Select this folder for offline builds on another PC. [Windows instructions and Holder backup](desktop-runtime/windows/NATIVE-HOLDER.md)
+<img src="docs/images/windows-build-en.png" width="630" alt="Windows build window">
+
+The default Windows cache is `%LOCALAPPDATA%\OpenX6\Camera\X6-1.2.36-modules`. Keep the cache folder intact. Select this folder for offline builds on another PC. [Windows instructions and Holder backup](desktop-runtime/windows/NATIVE-HOLDER.md)
 
 ## Update the desktop app
 
@@ -186,32 +187,30 @@ Keep the Holder and module cache in their existing locations. Updating the deskt
 
 Download `Insta360X6FW-338ADAFCENC.bin` to your computer from Insta360. Its size is **1,734,100,608 bytes** and its SHA-256 is `2c0b9685f2861455d9f248bf2b8897b24c8fba05dd79662deee0796b0dbd6853`. The product downloads page may feature a newer version. Use the version-specific link for this build. **Keep the official package off the SD card.** [Official X6 1.2.36 download](https://wassets.insta360.com/common/1903f1acc9b648e18c14b3457bcd8504/Insta360X6FW-338ADAFCENC.bin) · [Insta360 X6 downloads](https://www.insta360.com/us/download/insta360-x6)
 
-Select the official encrypted X6 **1.2.36** package for either build profile. Desktop checks the entire file by SHA-256. It recognizes the official **1.3.59** package and stops before decryption. Choose 1.2.36 to continue. Files with unknown hashes are rejected even if renamed.
+Select the official X6 **1.2.36** package. The tool verifies the file automatically. If you selected another version, download 1.2.36 from the link above and select it instead.
 
 ## Which cameras can install a release?
 
-An installable OpenX6 release targets two groups:
+- **First installation:** an X6 currently running stock **0.8.825 or 0.8.827**.
+- **Subsequent updates:** an X6 already running OpenX6. If card installation fails, use the latest desktop tool's [Wi-Fi installation](docs/installation-assistant.md).
 
-- **First installation:** an X6 running factory **v0.8.825 or v0.8.827**. The installer checks the firmware version, updater SHA-256 and partition layout. A first installation succeeded on an X6 running stock v0.8.827. On-camera unpack on stock 0.8.827 has been verified offline only.
-- **Subsequent updates:** an X6 already running a compatible OpenX6 build with its SD maintenance installer.
-
-Stock **1.2.36** and **1.3.59** cameras reject this plaintext installation route. The firmware file you select on the Mac and the firmware currently running on the camera are separate requirements. The developer desktop produces install-locked candidates.
+The official 1.2.36 file is a build input on the computer; it is not the firmware your camera must already be running. Stock **1.2.36** and **1.3.59** cameras cannot use this first-install route.
 
 ## If inserting the card does nothing
 
-1. Check the camera firmware against the installation targets above. If the camera shows a check or an update in progress, keep the card and power connected and let it finish.
-2. When the camera is idle, inspect the card on your computer. Place the **generated** `Insta360X6FW.bin` at the card root, with its exact name. Compare the file on the card with the `sha256` field in **your own build’s** `RESULT.json`. The desktop ZIP and the official firmware each have a different checksum.
-3. On a previously used card, a leftover hidden `.x6-owner-package.bin` alongside the new `Insta360X6FW.bin` can prevent installation. In Finder press **Command–Shift–period**. In Windows Explorer choose **View → Show → Hidden items**. The simplest retry is a spare card with only the verified update at its root. To reuse the original card, back up the stale hidden file off-card first and remove it only after confirming both files are present and no update is running. A lone hidden file can belong to an update in progress.
-4. Safely eject and reinsert the card with the camera powered. A completed installer intentionally ignores the same card left inserted through a reboot. If the camera stays idle, restart normally with the card inserted. If USB power leaves it at the charging screen, press Power briefly once.
+1. Check the supported camera versions above. If the screen shows verification or an update, keep power and the card connected and wait for it to finish.
+2. Once the camera is idle, check that the card root contains the **generated** `Insta360X6FW.bin`, with that exact name. Try a spare card containing only this update package if necessary.
+3. Safely eject the card and insert it into the powered camera. If it remains idle, restart normally with the card inserted. If it stops at the charging screen, press Power briefly to start it.
+4. On an existing OpenX6 installation, use the latest desktop tool's [Wi-Fi installation](docs/installation-assistant.md) if card installation still fails. Save the error message and installation log if you need help.
 
 ## Update an existing OpenX6 installation
 
-For a desktop tool update, quit the old application. Open the new app on Mac or fully extract the new Windows ZIP to a new local directory. Camera features take effect after the next SD installation.
+1. Update the desktop app. Keep your Holder and cached build materials; you can reuse the official 1.2.36 file for builds based on that version. On Windows, use the same Windows account; see [Holder backup](desktop-runtime/windows/NATIVE-HOLDER.md) before changing computers.
+2. Build a new package, then choose **Install via Wi-Fi**. This can install even when an older OpenX6 card-update service is not working. If the connection drops, reconnect to the same camera and select the same build to continue confirmation.
+3. Alternatively, copy the generated `OpenX6 SD Build/Insta360X6FW.bin` to the SD card root, safely eject it and insert it into the camera. Keep power and the card connected through installation and restart.
+4. After startup, check the version in **Camera Info** and your saved settings.
 
-1. Check the release notes for supported previous builds and the official input. For feature releases based on 1.2.36, reuse the original firmware and the verified camera module cache. Back up and reuse the entire `Holder` directory from your original build. On Mac, restore that backup first if you change computers. Windows identities use account-bound protection. The platform setup sections above give the backup locations.
-2. On Windows, open the newly extracted OpenX6.exe under the same Windows account. The native app uses Windows DPAPI to protect the Holder in `%LOCALAPPDATA%\OpenX6\Native\Holder`. Users of an earlier WSL build should retain their original environment and Holder. Importing a WSL Holder into the native app is not supported.
-3. Build an SD package with the new consumer tool in a fresh output location. Confirm that `RESULT.json` lists `Insta360X6FW.bin`, `installer_kind=guard-ready` and `install_allowed=true`. **Do not copy the official Insta360 firmware package to the SD card.** Copy only `OpenX6 SD Build/Insta360X6FW.bin` to the card root, safely eject the card and insert it into the camera. Keep the card inserted and the camera powered throughout installation and restart. If it returns to the charging screen, power it on normally.
-4. Feature updates can share an OTA version. Identify a build by the `release` and package digest in its own `RESULT.json` along with its release notes. After boot, check the new feature, your saved settings and the management access you use.
+Updating the desktop app alone does not update the camera. [Installation and recovery help](docs/installation-assistant.md)
 
 ## Module framework preview
 
@@ -267,6 +266,6 @@ Builds with this feature load mods on normal boots. To request a troubleshooting
 
 With the camera on and out of USB File Transfer, insert the card, give the camera a few seconds to read it, then restart normally. The camera confirms acceptance by renaming the request to `OPENX6-BOOT.READY` with the same contents. A remaining `.TXT` file indicates an unconfirmed request. At the next ordinary restart after the protection boot, mods load again, even with the card still inserted.
 
-The hotspot root command service on port 23456 is available in LEVEL2. Before marking a new slot successful, the camera verifies root locally through maintenance SSH or the hotspot service. Either can pass on its own. If both fail, the slot stays unmarked. The updater must also be idle.
+The hotspot root command service on port 23456 remains available in LEVEL2 for recovery.
 
 See [Desktop installation assistant](docs/installation-assistant.md) for exporting with an installed OpenX6 camera, direct Wi-Fi deployment and post-boot Holder transfer. These operations require an available authorized root channel, not a previous Holder private key.
